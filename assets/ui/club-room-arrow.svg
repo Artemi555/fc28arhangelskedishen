@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80" fill="none">
+  <defs>
+    <linearGradient id="arrowGlow" x1="12" y1="9" x2="67" y2="72" gradientUnits="userSpaceOnUse"><stop stop-color="#e9ff97"/><stop offset="1" stop-color="#a9eb25"/></linearGradient>
+    <filter id="arrowBloom" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <circle cx="40" cy="40" r="34" fill="#091119" fill-opacity=".91" stroke="#ccff33" stroke-opacity=".62" stroke-width="1.5"/>
+  <circle cx="40" cy="40" r="25" fill="#ccff33" fill-opacity=".13" filter="url(#arrowBloom)"/>
+  <path d="M22 40h33m-13-13 13 13-13 13" stroke="url(#arrowGlow)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 25h8" stroke="#3fd0ff" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+</svg>
