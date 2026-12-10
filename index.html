@@ -1140,6 +1140,8 @@
     .profile-room-act.is-night { border-color: rgba(255,76,62,.45); }
     .profile-room-act.is-night:hover:not(:disabled) { border-color: rgba(255,76,62,.85); background: linear-gradient(145deg, rgba(255,76,62,.1), rgba(255,255,255,.02)); }
     .profile-room-act-result { margin: 8px 0 0; padding-left: 8px; border-left: 2px solid rgba(255,133,199,.6); color: var(--ink); }
+    .profile-room-act-art { display: block; width: 100%; height: clamp(140px, 30cqh, 260px); object-fit: contain; object-position: center; background: #0a0d13; border: 1px solid rgba(255,133,199,.4); margin-top: 8px; }
+    .profile-room-act-art[hidden] { display: none; }
     .profile-contract-total { margin: 8px 0 0; padding: 7px 9px; border-left: 2px solid var(--acid); color: var(--ink-2); background: rgba(204,255,51,.045); }
     .profile-contract-subhead { margin: 10px 0 5px; color: var(--sky); font: 700 clamp(9px,1.5cqh,11px)/1.25 var(--display); letter-spacing: .12em; text-transform: uppercase; }
     .profile-contract-table-wrap { width: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3e5062 #101720; }
@@ -5190,10 +5192,11 @@
               <div class="profile-sectionhead"><span id="profileGirlPanelTitle">Гостья комнаты</span><small>Близкие отношения</small></div>
               <p class="profile-contract-intro" id="profileGirlPanelText">Одно действие на ночь. Всё, что произойдёт здесь, она помнит и в клубе.</p>
               <div class="profile-room-acts" id="profileRoomActs">
-                <button class="profile-room-act" type="button" data-room-act="game300"><b>Сыграть в триста</b><span data-act-hint="game300">правда или действие</span></button>
+                <button class="profile-room-act" type="button" data-room-act="game300"><b>Сыграть в триста</b><span data-act-hint="game300">футбольная дуэль</span></button>
                 <button class="profile-room-act" type="button" data-room-act="kiss"><b>Поцеловать</b><span data-act-hint="kiss">нежно</span></button>
                 <button class="profile-room-act is-night" type="button" data-room-act="night"><b>Провести ночь</b><span data-act-hint="night">останется до утра</span></button>
               </div>
+              <img class="profile-room-act-art" id="profileRoomActArt" alt="" hidden />
               <p class="profile-contract-note profile-room-act-result" id="profileRoomActResult" hidden></p>
             </section>
               </div>
@@ -9222,14 +9225,10 @@
       }
 
       // Взаимодействия «близкие отношения» в комнате игрока: каждое — раз в ночь.
+      // Статы не меняются: это просто приятный бонус (реплика, память, арт).
       const PROFILE_ROOM_ACT_ORDER = ['game300', 'kiss', 'night'];
-      const PROFILE_ROOM_ACT_EFFECTS = {
-        game300: { affinity: 2, trust: 1, comfort: 4, emotion: 'playful' },
-        kiss: { affinity: 3, trust: 3, comfort: 3, emotion: 'warm' },
-        night: { affinity: 5, trust: 5, comfort: 8, emotion: 'happy' }
-      };
       const PROFILE_ROOM_ACT_HINTS = {
-        game300: 'правда или действие',
+        game300: 'футбольная дуэль',
         kiss: 'нежно',
         night: 'останется до утра'
       };
@@ -9317,11 +9316,20 @@
         if (!relation.roomActs) relation.roomActs = { night: -1, kiss: -1, game300: -1 };
         relation.roomActs[kind] = clubState().night;
         if (kind === 'kiss') relation.kissed = true;
-        clubApplyEffect(relation, PROFILE_ROOM_ACT_EFFECTS[kind]);
         const table = PROFILE_ROOM_ACT_TEXTS[guest.id] || PROFILE_ROOM_ACT_GENERIC;
         const text = table[kind] || PROFILE_ROOM_ACT_GENERIC[kind];
         relation.line = text;
         relation.note = PROFILE_ROOM_ACT_NOTES[kind];
+        const artBox = $('profileRoomActArt');
+        const artSrc = kind === 'kiss' && guest.cutscenes ? guest.cutscenes.kiss : null;
+        if (artSrc) {
+          artBox.src = artSrc;
+          artBox.alt = guest.name + ' · поцелуй';
+          artBox.hidden = false;
+        } else {
+          artBox.hidden = true;
+          artBox.removeAttribute('src');
+        }
         const box = $('profileRoomActResult');
         box.dataset.girl = guest.id;
         box.hidden = false;
@@ -9387,6 +9395,9 @@
           actResult.dataset.girl = closeGuest.guest.id;
           actResult.hidden = true;
           actResult.textContent = '';
+          const actArt = $('profileRoomActArt');
+          actArt.hidden = true;
+          actArt.removeAttribute('src');
         }
         profileRoomActsRender();
       }
