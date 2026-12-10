@@ -1131,6 +1131,15 @@
     .profile-contract-panel { margin-top: 7px; padding: clamp(8px, 1.5cqh, 12px); border: 1px solid rgba(63,208,255,.34); background: linear-gradient(145deg,rgba(63,208,255,.045),rgba(255,255,255,.015)); }
     .profile-contract-intro,.profile-contract-note,.profile-contract-total { margin: 0 0 8px; color: var(--muted); font-size: clamp(9px,1.4cqh,11px); line-height: 1.45; }
     .profile-contract-intro b,.profile-contract-total b { color: var(--ink); }
+    .profile-room-acts { display: grid; gap: clamp(5px, 1cqh, 7px); }
+    .profile-room-act { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; padding: clamp(7px, 1.3cqh, 10px) clamp(9px, 1.6cqh, 12px); border: 1px solid rgba(255,133,199,.4); background: linear-gradient(145deg, rgba(255,133,199,.07), rgba(255,255,255,.015)); color: var(--ink); font-family: var(--display); font-size: clamp(10px, 1.6cqh, 12px); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; text-align: left; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+    .profile-room-act:hover:not(:disabled) { border-color: rgba(255,133,199,.85); background: linear-gradient(145deg, rgba(255,133,199,.14), rgba(255,255,255,.03)); }
+    .profile-room-act:active:not(:disabled) { transform: translateY(1px); }
+    .profile-room-act:disabled { opacity: .45; cursor: default; border-color: rgba(226,240,255,.16); background: rgba(255,255,255,.015); }
+    .profile-room-act span { color: var(--muted); font-size: clamp(8px, 1.25cqh, 10px); font-weight: 600; letter-spacing: .04em; text-transform: none; white-space: nowrap; }
+    .profile-room-act.is-night { border-color: rgba(255,76,62,.45); }
+    .profile-room-act.is-night:hover:not(:disabled) { border-color: rgba(255,76,62,.85); background: linear-gradient(145deg, rgba(255,76,62,.1), rgba(255,255,255,.02)); }
+    .profile-room-act-result { margin: 8px 0 0; padding-left: 8px; border-left: 2px solid rgba(255,133,199,.6); color: var(--ink); }
     .profile-contract-total { margin: 8px 0 0; padding: 7px 9px; border-left: 2px solid var(--acid); color: var(--ink-2); background: rgba(204,255,51,.045); }
     .profile-contract-subhead { margin: 10px 0 5px; color: var(--sky); font: 700 clamp(9px,1.5cqh,11px)/1.25 var(--display); letter-spacing: .12em; text-transform: uppercase; }
     .profile-contract-table-wrap { width: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3e5062 #101720; }
@@ -5179,7 +5188,13 @@
             <section class="profile-room-panel profile-contract-panel hidden" id="profileContractPanel" aria-live="polite" aria-label="Условия контракта"></section>
             <section class="profile-room-panel hidden" id="profileGirlPanel" aria-live="polite" aria-label="Взаимодействия с гостьей">
               <div class="profile-sectionhead"><span id="profileGirlPanelTitle">Гостья комнаты</span><small>Близкие отношения</small></div>
-              <p class="profile-contract-intro" id="profileGirlPanelText">Здесь появятся взаимодействия. Их сценарии добавим позже.</p>
+              <p class="profile-contract-intro" id="profileGirlPanelText">Одно действие на ночь. Всё, что произойдёт здесь, она помнит и в клубе.</p>
+              <div class="profile-room-acts" id="profileRoomActs">
+                <button class="profile-room-act" type="button" data-room-act="game300"><b>Сыграть в триста</b><span data-act-hint="game300">правда или действие</span></button>
+                <button class="profile-room-act" type="button" data-room-act="kiss"><b>Поцеловать</b><span data-act-hint="kiss">нежно</span></button>
+                <button class="profile-room-act is-night" type="button" data-room-act="night"><b>Провести ночь</b><span data-act-hint="night">останется до утра</span></button>
+              </div>
+              <p class="profile-contract-note profile-room-act-result" id="profileRoomActResult" hidden></p>
             </section>
               </div>
             </section>
@@ -6437,6 +6452,7 @@
           lastContactNight: currentNight, dateStage: 0, datePending: false, lastDateNight: -1,
           milestones: { interest: false, trustSignal: false, pleasant: false, trust: false, mutual: false, relationship: false },
           lastMutualPromptNight: -1, lastRomancePromptNight: -1, kissed: false,
+          roomActs: { night: -1, kiss: -1, game300: -1 },
           spentOn: 0, elinaLuxuryGiftGiven: false,
           needsApology: false, lastApologyNight: -1
         };
@@ -6483,6 +6499,11 @@
         out.lastMutualPromptNight = Number.isFinite(value.lastMutualPromptNight) ? Math.max(-1, Math.round(value.lastMutualPromptNight)) : -1;
         out.lastRomancePromptNight = Number.isFinite(value.lastRomancePromptNight) ? Math.max(-1, Math.round(value.lastRomancePromptNight)) : -1;
         out.kissed = !!value.kissed;
+        out.roomActs = value.roomActs && typeof value.roomActs === 'object' ? {
+          night: Number.isFinite(value.roomActs.night) ? Math.round(value.roomActs.night) : -1,
+          kiss: Number.isFinite(value.roomActs.kiss) ? Math.round(value.roomActs.kiss) : -1,
+          game300: Number.isFinite(value.roomActs.game300) ? Math.round(value.roomActs.game300) : -1
+        } : { night: -1, kiss: -1, game300: -1 };
         out.needsApology = !!value.needsApology;
         out.lastApologyNight = Number.isFinite(value.lastApologyNight) ? Math.max(-1, Math.round(value.lastApologyNight)) : -1;
         const giftById = new Map(CLUB_GIFTS.map(gift => [gift.id, gift]));
@@ -9177,6 +9198,7 @@
         profileRoomPanelsClose();
         if (panelOpen && sameButtonOpen) return;
         panel.classList.remove('hidden');
+        profileRoomActsRender();
         const button = $(buttonId);
         button.setAttribute('aria-expanded', 'true');
         button.classList.add('is-active');
@@ -9198,6 +9220,121 @@
           .sort((a, b) => b.relation.score - a.relation.score || b.relation.trust - a.relation.trust ||
             b.relation.comfort - a.relation.comfort || a.guest.name.localeCompare(b.guest.name, 'ru'))[0] || null;
       }
+
+      // Взаимодействия «близкие отношения» в комнате игрока: каждое — раз в ночь.
+      const PROFILE_ROOM_ACT_ORDER = ['game300', 'kiss', 'night'];
+      const PROFILE_ROOM_ACT_EFFECTS = {
+        game300: { affinity: 2, trust: 1, comfort: 4, emotion: 'playful' },
+        kiss: { affinity: 3, trust: 3, comfort: 3, emotion: 'warm' },
+        night: { affinity: 5, trust: 5, comfort: 8, emotion: 'happy' }
+      };
+      const PROFILE_ROOM_ACT_HINTS = {
+        game300: 'правда или действие',
+        kiss: 'нежно',
+        night: 'останется до утра'
+      };
+      const PROFILE_ROOM_ACT_NOTES = {
+        game300: 'Вы сыграли в триста — вечер удался.',
+        kiss: 'Поцелуй в комнате игрока.',
+        night: 'Вы провели ночь вместе.'
+      };
+      const PROFILE_ROOM_ACT_TEXTS = {
+        raya: {
+          game300: 'Рая берёт вопрос первым: «Правда: ты вообще понимаешь офсайд?» — и хохочёт, когда ты врёшь.',
+          kiss: 'Рая не отводит взгляд: «Ну наконец-то». Целуется уверенно и тут же ловит себя: «Так, где мы остановились?»',
+          night: '«Не убегай утром», — Рая гасит свет. Утро: она уже включила матч и протягивает тебе кофе.'
+        },
+        vlada: {
+          game300: 'Влада отвечает на вопрос без парадоксов: «Правда». И требует того же от тебя: «Не ври тренеру».',
+          kiss: 'Влада принимает поцелуй спокойно: «Вот это правильно». Потом: «Спокойной ночи. Завтра не проспи».',
+          night: '«Ты остаёшься», — это не вопрос. Утро: зарядка на двоих, она не даёт тебе проспать.'
+        },
+        lina: {
+          game300: 'Лина играет жарко: «Правда или действие? — Правда!.. А теперь твоя очередь» — и не даёт отвертеться.',
+          kiss: 'Лина целуется так, будто ставит точку в песне: «Вот так — без микрофона».',
+          night: '«Не спеши уходить», — Лина гасит свет под свой же припев. Утро: она напевает что-то на кухне.'
+        },
+        nika: {
+          game300: 'Ника тянет самый дерзкий вопрос и смеётся раньше ответа: «Отвечай, Диджей слушает».',
+          kiss: 'Ника ловит поцелуй на бегу: «А вот это — мой любимый трек вечера».',
+          night: 'Ника ставит винил на минимум: «Тише... теперь только мы». Утро: пластинка докрутилась сама.'
+        },
+        elina: {
+          game300: 'Элина играет с азартом дамы: «Правда?.. Как интересно» — и запоминает каждый твой ответ.',
+          kiss: 'Элина сначала смотрит в глаза, потом целуется — и уже не отпускает: «Вот так».',
+          night: 'Бокал вина, приглушённый свет. «Останься». Утро: завтрак подан — она встала раньше.'
+        },
+        kira: {
+          game300: '«Игра в триста?» — «Только без глупостей». Через пять минут она краснеет и требует продолжать.',
+          kiss: 'Кира целуется без графика и без спешки — пиджак давно забыт где-то на стуле.',
+          night: 'Кира просто отключает телефон. «Сегодня я только твоя». Утро: она снова собрана — но улыбается иначе.'
+        },
+        mika: {
+          game300: 'Мика играет честно до неловкости: «Правда... я боюсь пауков». Теперь твоя очередь!',
+          kiss: 'Мика краснеет, но не отстраняется: «Можно ещё раз?»',
+          night: '«Только не говори маме», — шепчет Мика, выключая свет. Утро: она спит у тебя на плече.'
+        },
+        valentina: {
+          game300: 'Валентина берёт свой вопрос с усмешкой: «Правда? Я всегда всё знаю. Теперь — ты».',
+          kiss: 'Валентина целуется так, будто ей нравится брать инициативу: «Вот теперь правильно».',
+          night: 'Вино допито, свет приглушён. «Не спеши уходить». Утро: кофе готов, как будто так и было всегда.'
+        }
+      };
+      const PROFILE_ROOM_ACT_GENERIC = {
+        game300: 'Вы играете в «триста»: она честно отвечает на вопрос и хохочёт над твоим ответом.',
+        kiss: 'Она принимает поцелуй и улыбается: «Это было хорошо».',
+        night: 'Вы провели ночь вместе. Утро получилось тихим и тёплым.'
+      };
+
+      function profileRoomActState(kind) {
+        const close = profileRoomRelationshipGuest();
+        if (!close) return { locked: true, hint: 'нет гостьи' };
+        const relation = close.relation;
+        const acts = relation.roomActs || {};
+        if (acts[kind] === clubState().night) return { locked: true, hint: 'уже этой ночью' };
+        if (kind === 'night' && !relation.kissed) return { locked: true, hint: 'сначала поцелуй' };
+        return { locked: false, hint: PROFILE_ROOM_ACT_HINTS[kind] };
+      }
+
+      function profileRoomActsRender() {
+        for (const kind of PROFILE_ROOM_ACT_ORDER) {
+          const btn = document.querySelector('[data-room-act="' + kind + '"]');
+          if (!btn) continue;
+          const state = profileRoomActState(kind);
+          btn.disabled = state.locked;
+          const hint = btn.querySelector('[data-act-hint]');
+          if (hint) hint.textContent = state.hint;
+        }
+      }
+
+      function profileRoomAct(kind) {
+        if (!PROFILE_ROOM_ACT_ORDER.includes(kind)) return;
+        const close = profileRoomRelationshipGuest();
+        if (!close) return;
+        const state = profileRoomActState(kind);
+        if (state.locked) { profileRoomActsRender(); return; }
+        const guest = close.guest, relation = close.relation;
+        if (!relation.roomActs) relation.roomActs = { night: -1, kiss: -1, game300: -1 };
+        relation.roomActs[kind] = clubState().night;
+        if (kind === 'kiss') relation.kissed = true;
+        clubApplyEffect(relation, PROFILE_ROOM_ACT_EFFECTS[kind]);
+        const table = PROFILE_ROOM_ACT_TEXTS[guest.id] || PROFILE_ROOM_ACT_GENERIC;
+        const text = table[kind] || PROFILE_ROOM_ACT_GENERIC[kind];
+        relation.line = text;
+        relation.note = PROFILE_ROOM_ACT_NOTES[kind];
+        const box = $('profileRoomActResult');
+        box.dataset.girl = guest.id;
+        box.hidden = false;
+        box.textContent = text;
+        profileSave();
+        sfx('pass');
+        profileRoomActsRender();
+      }
+
+      document.addEventListener('click', event => {
+        const btn = event.target && event.target.closest ? event.target.closest('[data-room-act]') : null;
+        if (btn) profileRoomAct(btn.getAttribute('data-room-act'));
+      });
 
       const PROFILE_ROOM_GIRL_SPRITES = Object.freeze({
         raya: 'assets/characters/bar/club-raya-seated.png',
@@ -9245,6 +9382,13 @@
         girlButton.setAttribute('aria-label', 'Открыть взаимодействия с ' + closeGuest.guest.name);
         $('profileRoomBedButton').setAttribute('aria-label', 'Открыть взаимодействия с ' + closeGuest.guest.name + ' у кровати');
         $('profileGirlPanelTitle').textContent = closeGuest.guest.name + ' · близкие отношения';
+        const actResult = $('profileRoomActResult');
+        if (actResult.dataset.girl !== closeGuest.guest.id) {
+          actResult.dataset.girl = closeGuest.guest.id;
+          actResult.hidden = true;
+          actResult.textContent = '';
+        }
+        profileRoomActsRender();
       }
 
       function profileRender() {
