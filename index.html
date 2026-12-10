@@ -880,6 +880,18 @@
     .cup-bracket-head b { color:var(--ink-2); font-family:var(--display); font-size:clamp(9px,1.4cqh,11px); font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
     .cup-bracket-head span { color:var(--muted); font-family:var(--display); font-size:clamp(7px,1.1cqh,9px); font-weight:700; letter-spacing:.09em; text-transform:uppercase; }
     .cup-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); align-items:start; gap:clamp(4px,.8cqw,8px); margin-top:0; }
+    .cup-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(4px,.8cqw,8px); }
+    .cup-stat-col { min-width:0; border:1px solid rgba(116,131,154,.22); background:rgba(0,0,0,.14); padding:6px 8px 5px; }
+    .cup-stat-col > b { display:flex; align-items:baseline; justify-content:space-between; gap:6px; color:var(--ink-2); font-family:var(--display); font-size:clamp(8px,1.3cqh,10px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; margin-bottom:3px; }
+    .cup-stat-col > b i { font-style:normal; color:var(--muted); font-size:.85em; letter-spacing:.05em; text-transform:none; white-space:nowrap; }
+    .cup-stat-row { display:grid; grid-template-columns:16px minmax(0,1fr) auto auto; gap:6px; align-items:baseline; padding:1.5px 0; color:var(--muted); font-size:clamp(8px,1.4cqh,11px); }
+    .cup-stat-row > b { color:var(--muted); font-family:var(--display); font-weight:700; }
+    .cup-stat-row .nm { color:var(--ink); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .cup-stat-row .cl { color:var(--muted); font-size:.85em; max-width:12ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .cup-stat-row em { font-style:normal; color:var(--ink-2); font-family:var(--display); font-weight:700; }
+    .cup-stat-row.us .nm, .cup-stat-row.lead em { color:var(--cup-gold); }
+    .cup-stats-empty { color:var(--muted); font-size:clamp(8px,1.4cqh,11px); padding:6px 0; }
+    .cup-stats-award { grid-column:1/-1; color:var(--cup-gold); font-size:clamp(8px,1.4cqh,11px); font-weight:600; padding:2px 0 0; }
     .cup-col { position:relative; display:flex; flex-direction:column; gap:clamp(3px,.65cqh,5px); min-width:0; padding:7px 6px; border:1px solid rgba(116,131,154,.22); background:linear-gradient(180deg,rgba(255,255,255,.027),rgba(255,255,255,.012)); }
     .cup-col::before { content:""; position:absolute; top:0; left:0; right:0; height:2px; background:rgba(116,131,154,.24); }
     .cup-col.done::before { background:var(--cup-gold); opacity:.7; }
@@ -1340,6 +1352,7 @@
       .cup-step i { font-size: 7px; letter-spacing: .04em; }
       .cup-bracket-head { margin-top: 8px; }
       .cup-grid { grid-template-columns: 1fr; gap: clamp(4px, 1cqh, 8px); }
+      .cup-stats { grid-template-columns: 1fr; }
       .cup-col { padding: 8px 10px; }
       .cup-col-head { grid-template-columns: 24px minmax(0,1fr); margin-bottom: 5px; }
       .cup-col > span { padding: 5px 8px; font-size: clamp(10px, 1.6cqh, 12px); }
@@ -5257,6 +5270,8 @@
           <div class="cup-journey" id="cupJourney" role="list" aria-label="Этапы Кубка Севера"></div>
           <div class="cup-bracket-head"><b>Сетка турнира</b><span>Путь к финалу</span></div>
           <div class="cup-grid" id="cupBracket"></div>
+          <div class="cup-bracket-head"><b>Лучшие игроки</b><span>бомбардиры и ассистенты · призы</span></div>
+          <div class="cup-stats" id="cupStats" aria-label="Списки бомбардиров и ассистентов Кубка Севера"></div>
           <div id="cupCall"></div>
           <div class="menu-duo">
             <button class="primary" id="cupAction">Играть отборочный раунд&nbsp; →</button>
@@ -5327,6 +5342,7 @@
   <script src="js/levels.js"></script>
   <script src="js/league-rules.js"></script>
   <script src="js/save-rules.js"></script>
+  <script src="js/cup-charts.js"></script>
   <script>
     (() => {
       'use strict';
@@ -5593,6 +5609,8 @@
       const LDFK_PAY = { appear: 500, win: 250, goal: 100 };
       // Премия за пройденный круг кубка: от отбора до финала.
       const CUP_PRIZE = [4000, 8000, 14000, 25000, 45000, 90000];
+      // Призовые за первое место в кубковых списках бомбардиров и ассистентов.
+      const CUP_CHART_PRIZE = { scorer: 25000, assistant: 18000 };
       // Сезонные призовые и бонус за повышение снижены примерно вдвое.
       const SEASON_PRIZE = {
         1: [80000, 45000, 27500],
@@ -8103,18 +8121,27 @@
         return t3Merge([t3Lathe(base, 20, T3_MAT.dark), t3Lathe(sphere, 22, metal)]);
       }
 
-      // Золотая бутылка: силуэт бутылки на тёмном постаменте с контрастной этикеткой.
-      function t3Bottle(metal) {
-        const body = [[0, 0], [17, 0], [19, 4], [19, 13], [16, 24], [14, 33],
-          [13, 72], [12, 80], [8, 87], [8, 103], [6, 107], [0, 107]];
-        const cap = [[0, 0], [8, 0], [8, 9], [6, 9], [6, 13], [0, 13]];
-        const label = [[13, 0], [14.5, 0], [14.5, 18], [13, 18]];
-        const plinth = [[0, 0], [22, 0], [22, 8], [0, 8]];
+      // Золотая кастрюля: широкое тело на постаменте, крышка с шариком и два уха.
+      function t3Pot(metal) {
+        const body = [
+          [0, 0], [24, 0], [29, 5], [31, 13],
+          [31, 52], [33, 55], [33, 58],
+          [30, 58], [30, 14], [27, 7], [24, 5], [0, 5]
+        ];
+        const lid = [[0, 0], [31, 3], [27, 9], [16, 14], [8, 17], [7, 21], [0, 21]];
+        const knob = [];
+        for (let i = 0; i <= 10; i++) {
+          const a = -Math.PI / 2 + (i / 10) * Math.PI;
+          knob.push([Math.cos(a) * 7, Math.sin(a) * 7]);
+        }
+        const plinth = [[0, 0], [24, 0], [24, 6], [0, 6]];
         return t3Merge([
           t3Lathe(plinth, 24, T3_MAT.dark),
-          t3Move(t3Lathe(body, 24, metal), 0, 8, 0),
-          t3Move(t3Lathe(label, 24, T3_MAT.dark), 0, 47, 0),
-          t3Move(t3Lathe(cap, 24, metal), 0, 115, 0)
+          t3Move(t3Lathe(body, 22, metal), 0, 6, 0),
+          t3Handle(1, 31, 42, 15, 4.5, metal),
+          t3Handle(-1, 31, 42, 15, 4.5, metal),
+          t3Move(t3Lathe(lid, 22, metal), 0, 64, 0),
+          t3Move(t3Lathe(knob, 14, metal), 0, 85, 0)
         ]);
       }
 
@@ -8333,6 +8360,12 @@
         { key: 'cup', name: 'Кубок Севера', tag: 'победа в кубке', metal: 'gold',
           note: 'Турнир на вылет: четвертьфинал, полуфинал, финал. Берётся один раз за сезон.',
           build: () => t3CupTall(T3_MAT.gold) },
+        { key: 'cup-scorer', name: 'Бомбардир Кубка', tag: 'лучший бомбардир Кубка Севера', metal: 'gold',
+          note: 'Больше всех голов в розыгрыше Кубка Севера среди всех клубов. Первое место в списке бомбардиров приносит призовые клубу.',
+          build: () => t3Boot(T3_MAT.gold) },
+        { key: 'cup-assistant', name: 'Ассистент Кубка', tag: 'лучший ассистент Кубка Севера', metal: 'gold',
+          note: 'Больше всех голевых передач в розыгрыше Кубка Севера среди всех клубов. Первое место в списке ассистентов приносит призовые клубу.',
+          build: () => t3LetterA(T3_MAT.gold) },
         { key: 'ldfk-cup', name: 'Кубок ЛДФК', tag: 'чемпион межсезонного турнира', metal: 'north',
           note: 'Кубок клубу игрока за победу в финале ЛДФК. Можно выиграть снова в следующем межсезонье.',
           build: () => t3LdfkCup() },
@@ -8378,9 +8411,11 @@
         { key: 'd3-assistant', name: 'Ассистент сезона Д3', tag: 'больше всех передач в Третьей лиге', metal: 'north',
           note: 'Лидер по голевым передачам среди игроков Третьей лиги за сезон.',
           build: () => t3LetterA(T3_MAT.north) },
-        { key: 'ldfk-bottle', name: 'Золотая бутылка', tag: 'лучший игрок турнира ЛДФК', metal: 'gold',
-          note: 'Шутливый приз лучшему игроку межсезонного ЛДФК: два очка за гол, одно за передачу.',
-          build: () => t3Bottle(T3_MAT.gold) },
+        // Ключ ldfk-bottle оставлен прежним ради совпадения со старыми сейвами:
+        // игрок видит название и модель, а не внутренний ключ.
+        { key: 'ldfk-bottle', name: 'Золотая кастрюля', tag: 'лучший игрок турнира ЛДФК', metal: 'gold',
+          note: 'Золотая кастрюля — шутливый приз лучшему игроку межсезонного ЛДФК: два очка за гол, одно за передачу.',
+          build: () => t3Pot(T3_MAT.gold) },
         { key: 'ldfk-spoon', name: 'Деревянная ложка', tag: 'последнее место в группе ЛДФК', metal: 'wood',
           note: 'Не всякий кубок блестит. Приз клубу, который замкнул свою группу.',
           build: () => t3Spoon() },
@@ -13553,7 +13588,7 @@ function updateHUD() {
           matchLine('Серия пенальти: ' + shoot.us + ' : ' + shoot.them + '. ' +
             (winner === 'us' ? '«' + profile.team + '» идёт дальше.' : 'Дальше идёт «' + m.rival + '».'),
             winner === 'us' ? 'goal' : 'bad');
-          if (m.cup && !m.recorded) { m.recorded = true; cupRecord(m.us, m.them, [shoot.us, shoot.them]); }
+          if (m.cup && !m.recorded) { m.recorded = true; cupRecord(m.us, m.them, [shoot.us, shoot.them], m.credits); }
           if (m.cup) matchPayShootout(winner === 'us');
           matchRender();
           clubResolveMatchInvite(m, shoot);
@@ -14950,8 +14985,9 @@ function updateHUD() {
       }
 
       // Кому записать гол: слоты ближе к началу забивают чаще.
-      function leagueScorerSlot(team) {
-        const rows = league && league.stats && league.stats[team];
+      // Веса позиций: чем больше у игрока счёт, тем вероятнее, что забьёт он.
+      // Строки передаются снаружи — общий для лиги и кубка весовой слот.
+      function scorerSlotFor(rows) {
         const n = rows && rows.length ? rows.length : SCORE_WEIGHT.length;
         let weights;
         if (n <= SCORE_WEIGHT.length) {
@@ -14967,6 +15003,10 @@ function updateHUD() {
         let roll = Math.random();
         for (let i = 0; i < weights.length; i++) { roll -= weights[i]; if (roll <= 0) return i; }
         return weights.length - 1;
+      }
+
+      function leagueScorerSlot(team) {
+        return scorerSlotFor(league && league.stats && league.stats[team]);
       }
 
       function leagueCredit(team, goals) {
@@ -16774,7 +16814,7 @@ function updateHUD() {
         if (!t) return;
         trophyView.key = key;
         // Плоские модели не крутим на 360°: с ребра они исчезают.
-        trophyView.scene = t3Scene(t.build(), { sway: key === 'boot' || key === 'letter' || key === 'd2-scorer' || key === 'd2-assistant' || key === 'd3-scorer' || key === 'd3-assistant' });
+        trophyView.scene = t3Scene(t.build(), { sway: key === 'boot' || key === 'letter' || key === 'd2-scorer' || key === 'd2-assistant' || key === 'd3-scorer' || key === 'd3-assistant' || key === 'cup-scorer' || key === 'cup-assistant' });
         const n = trophyCount(key);
         const seasons = trophySeasons(key);
         const latest = (profile.awards || []).slice().reverse().find(a => a.k === key);
@@ -16854,7 +16894,7 @@ function updateHUD() {
         const t = trophyIndex[ceremony.list[i]];
         ceremony.idx = i;
         ceremony.scene = t3Scene(t.build(), {
-          sway: t.key === 'boot' || t.key === 'letter' || t.key === 'd2-scorer' || t.key === 'd2-assistant' || t.key === 'd3-scorer' || t.key === 'd3-assistant',
+          sway: t.key === 'boot' || t.key === 'letter' || t.key === 'd2-scorer' || t.key === 'd2-assistant' || t.key === 'd3-scorer' || t.key === 'd3-assistant' || t.key === 'cup-scorer' || t.key === 'cup-assistant',
           reveal: 0,
           rewardKey: t.key
         });
@@ -16926,8 +16966,9 @@ function updateHUD() {
           pairs.map((pr, k) => ({ pair: k, bye: null }))
             .concat(byes.map(team => ({ pair: null, bye: team }))));
         return {
-          v: 3, season: profile.season, round: 0, field: all, byes, slots, pairs,
+          v: 4, season: profile.season, round: 0, field: all, byes, slots, pairs,
           results: Array.from({ length: CUP_ROUNDS.length }, () => []),
+          playerStats: LEAGUE_TEAMS.map((_, i) => teamSquad(i).map(() => ({ g: 0, a: 0 }))),
           done: false, winner: null, out: false, celebrated: true
         };
       }
@@ -17012,12 +17053,17 @@ function updateHUD() {
           const raw = localStorage.getItem(CUP_KEY);
           if (!raw) return null;
           const c = JSON.parse(raw);
-          if (!c || c.v !== 3 || !Array.isArray(c.pairs) || !Array.isArray(c.results)) return null;
+          if (!c || (c.v !== 3 && c.v !== 4) || !Array.isArray(c.pairs) || !Array.isArray(c.results)) return null;
           if (c.results.length !== CUP_ROUNDS.length || !Array.isArray(c.slots) || c.slots.length !== 32) return null;
           if (!Array.isArray(c.field) || c.field.length !== LEAGUE_TEAMS.length ||
               !Array.isArray(c.byes) || c.byes.length !== CUP_BYES || c.pairs.length !== 10) return null;
           if (!Number.isInteger(c.round) || c.round < 0 || c.round >= CUP_ROUNDS.length) return null;
           if (c.season !== profile.season) return null;
+          // v4: статистика игроков для списков бомбардиров и ассистентов.
+          if (!Array.isArray(c.playerStats) || c.playerStats.length !== LEAGUE_TEAMS.length) {
+            c.playerStats = LEAGUE_TEAMS.map((_, i) => teamSquad(i).map(() => ({ g: 0, a: 0 })));
+          }
+          c.v = 4;
           return c;
         } catch (e) { return null; }
       }
@@ -17050,6 +17096,9 @@ function updateHUD() {
 
       function cupSimPair(a, b) {
         const sc = leagueSim(a, b);
+        // Симулированные пары тоже попадают в кубковые списки.
+        cupCredit(a, sc[0]);
+        cupCredit(b, sc[1]);
         if (sc[0] === sc[1]) {
           const pen = cupShootout(a, b);
           return { a, b, ga: sc[0], gb: sc[1], pen };
@@ -17060,9 +17109,113 @@ function updateHUD() {
       const cupWinnerOf = row => (row.pen ? (row.pen[0] > row.pen[1] ? row.a : row.b)
         : (row.ga > row.gb ? row.a : row.b));
 
+      // ——— Списки бомбардиров и ассистентов Кубка Севера ———
+      // Голы и передачи пишутся в cup.playerStats[команда][игрок]; рейтинги
+      // собираются чистыми функциями из js/cup-charts.js, а призовые и титулы
+      // выдаются один раз — когда турнир досигран.
+      function cupScorerSlot(team) {
+        return scorerSlotFor(cup && cup.playerStats && cup.playerStats[team]);
+      }
+
+      function cupCredit(team, goals) {
+        const rows = cup && cup.playerStats && cup.playerStats[team];
+        if (!rows || !rows.length) return;
+        for (let n = 0; n < goals; n++) {
+          const sc = cupScorerSlot(team);
+          if (!rows[sc]) continue;
+          rows[sc].g++;
+          if (Math.random() < .62) {
+            let as = cupScorerSlot(team);
+            if (as === sc) as = (sc + 1) % rows.length;
+            if (rows[as]) rows[as].a++;
+          }
+        }
+      }
+
+      function cupCreditNamed(team, scorer, assist) {
+        const names = teamSquad(team);
+        const rows = cup && cup.playerStats && cup.playerStats[team];
+        if (!rows) return;
+        const si = names.indexOf(scorer);
+        if (si >= 0 && rows[si]) rows[si].g++; else cupCredit(team, 1);
+        if (assist) {
+          const ai = names.indexOf(assist);
+          if (ai >= 0 && ai !== si && rows[ai]) rows[ai].a++;
+        }
+      }
+
+      function cupSquadNames() {
+        return LEAGUE_TEAMS.map((_, i) => teamSquad(i));
+      }
+
+      function cupScorers(limit) {
+        return cupSortScorers(cupChartRows(cup && cup.playerStats, cupSquadNames())).slice(0, limit);
+      }
+
+      function cupAssistants(limit) {
+        return cupSortAssistants(cupChartRows(cup && cup.playerStats, cupSquadNames())).slice(0, limit);
+      }
+
+      // Призовые и титулы за списки: только если первое место занял наш
+      // контролируемый игрок (как с бутсой и буквой в итогах лиги).
+      function cupChartAwards() {
+        const out = { keys: [], meta: {} };
+        if (!cup || !cup.playerStats) return out;
+        const mine = r => r && r.t === 0 && r.name === squadControlledName();
+        const topG = cupScorers(1)[0];
+        const topA = cupAssistants(1)[0];
+        const chart = cupChartAwardsFor(topG, topA, mine, CUP_CHART_PRIZE);
+        if (!chart.keys.length) return out;
+        if (chart.keys.indexOf('cup-scorer') >= 0) {
+          out.meta['cup-scorer'] = 'Бомбардир Кубка Севера, ' + topG.name + ' · сезон ' + profile.season;
+        }
+        if (chart.keys.indexOf('cup-assistant') >= 0) {
+          out.meta['cup-assistant'] = 'Ассистент Кубка Севера, ' + topA.name + ' · сезон ' + profile.season;
+        }
+        if (chart.money > 0) {
+          moneyAdd(chart.money, 'кубковые призовые за списки');
+          earningsRecord('prize', chart.money);
+        }
+        cup.chartAwards = {
+          scorer: chart.keys.indexOf('cup-scorer') >= 0,
+          assistant: chart.keys.indexOf('cup-assistant') >= 0,
+          money: chart.money
+        };
+        out.keys = chart.keys;
+        return out;
+      }
+
+      // Два списка на экране кубка: приз подписан у колонки, наш игрок — золотом.
+      function cupStatsMarkup() {
+        const scorers = cupScorers(5);
+        const assists = cupAssistants(5);
+        if (!scorers.length && !assists.length) {
+          return '<div class="cup-stats-empty">Статистика кубка появится после первых матчей: голы и передачи впишутся в списки.</div>';
+        }
+        const col = (title, rows, primary) => {
+          const prize = primary === 'g' ? CUP_CHART_PRIZE.scorer : CUP_CHART_PRIZE.assistant;
+          let html = '<div class="cup-stat-col"><b>' + title + '<i>приз · ' + moneyFormat(prize) + '</i></b>';
+          if (!rows.length) html += '<div class="cup-stats-empty">Пока никто не отметился.</div>';
+          rows.forEach((r, i) => {
+            html += '<div class="cup-stat-row' + (r.t === 0 ? ' us' : '') + (i === 0 ? ' lead' : '') + '">' +
+              '<b>' + (i + 1) + '</b><span class="nm">' + r.name + '</span>' +
+              '<span class="cl">' + LEAGUE_TEAMS[r.t].name + '</span>' +
+              '<em>' + (primary === 'g' ? r.g : r.a) + '</em></div>';
+          });
+          return html + '</div>';
+        };
+        let html = col('Бомбардиры', scorers, 'g') + col('Ассистенты', assists, 'a');
+        const aw = cup.chartAwards;
+        if (aw && (aw.scorer || aw.assistant)) {
+          html += '<div class="cup-stats-award">Наш игрок забрал призовые за кубковые списки: +' +
+            moneyFormat(aw.money) + '</div>';
+        }
+        return html;
+      }
+
       // Итог нашего матча возвращается в сетку и двигает раунд.
       // manual — счёт серии, пробитой руками: [наши, чужие].
-      function cupRecord(us, them, manual) {
+      function cupRecord(us, them, manual, credits) {
         if (!cup || cup.done || cup.out) return;
         const info = cupNext();
         if (!info) return;
@@ -17070,6 +17223,11 @@ function updateHUD() {
         const home = info.home;
         const a = home ? 0 : info.opp, b = home ? info.opp : 0;
         const ga = home ? us : them, gb = home ? them : us;
+        // Голы нашего клуба — по credit-ам из матча, голы соперника — наугад.
+        const named = (credits || []).slice(0, us);
+        named.forEach(c => cupCreditNamed(0, c.scorer, c.assist));
+        if (us > named.length) cupCredit(0, us - named.length);
+        cupCredit(info.opp, them);
         let pen = null;
         if (ga === gb) {
           pen = manual
@@ -17104,8 +17262,13 @@ function updateHUD() {
         if (r >= CUP_ROUNDS.length - 1) {
           cup.done = true;
           cup.winner = next[0];
-          if (cup.winner === 0) {
-            trophyAward(['cup'], profile.season);
+          // Титулы и призовые за списки бомбардиров/ассистентов — вместе
+          // с кубком, один раз, когда сетка досиграна.
+          const chart = cupChartAwards();
+          const keys = (cup.winner === 0 ? ['cup'] : []).concat(chart.keys);
+          if (keys.length) {
+            cup.pendingCeremony = keys;
+            trophyAward(keys, profile.season, chart.meta);
             cup.celebrated = false;
           }
           return;
@@ -17250,6 +17413,7 @@ function updateHUD() {
           : heroState === 'out' ? CUP_ROUNDS[stageIndex]
             : heroState === 'done' ? 'Сетка закрыта' : CUP_ROUNDS[stageIndex];
         $('cupJourney').innerHTML = cupJourneyMarkup(due);
+        $('cupStats').innerHTML = cupStatsMarkup();
 
         const stageCaptions = { done: 'Сыгран', current: 'Сейчас', waiting: 'После тура',
           future: 'Дальше', lost: 'Выбыли', afterout: 'Без нас' };
@@ -17328,8 +17492,13 @@ function updateHUD() {
         initAudio();
         if (!cup.celebrated) {
           cup.celebrated = true;
+          const won = cup.winner === 0;
+          const keys = (Array.isArray(cup.pendingCeremony) ? cup.pendingCeremony : (won ? ['cup'] : []))
+            .filter(k => trophyIndex[k]);
+          cup.pendingCeremony = null;
           cupSave();
-          ceremonyShow(['cup'], 'Кубок Севера взят', 'Финал выигран. Трофей встал в витрину.',
+          ceremonyShow(keys, won ? 'Кубок Севера взят' : 'Награды Кубка Севера',
+            won ? 'Финал выигран. Трофей встал в витрину.' : 'Наши игроки лучшие в кубковых списках.',
             () => { $('cupOverlay').classList.remove('hidden'); mode = 'cup'; cupRender(); });
         }
       }
@@ -17694,7 +17863,7 @@ function updateHUD() {
         if (m.cup && !m.recorded) {
           if (m.us === m.them) { shootBegin(); return; }
           m.recorded = true;
-          cupRecord(m.us, m.them);
+          cupRecord(m.us, m.them, null, m.credits);
         }
         clubResolveMatchInvite(m);
         if ((m.league || m.cup) && newspaperPresentPending('match')) return;
@@ -17724,7 +17893,7 @@ function updateHUD() {
         let abandonedShootoutRecorded = false;
         if (shoot && !shoot.done && match && match.cup && !match.recorded) {
           match.recorded = true;
-          cupRecord(match.us, match.them);
+          cupRecord(match.us, match.them, null, match.credits);
           abandonedShootoutRecorded = true;
         }
         shoot = null;
