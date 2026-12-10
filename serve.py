@@ -27,10 +27,10 @@ class GameHandler(SimpleHTTPRequestHandler):
     }
 
     def end_headers(self):
-        # Разметку отдаём без кеша (правки видны сразу после перезагрузки),
+        # Разметку и скрипты отдаём без кеша (правки видны сразу после перезагрузки),
         # статические картинки кешируем — они не меняются на лету.
         path = self.path.split("?", 1)[0]
-        if path.endswith("/") or path.endswith(".html"):
+        if path.endswith("/") or path.endswith(".html") or path.endswith(".js"):
             self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
             self.send_header("Pragma", "no-cache")
             self.send_header("Expires", "0")

@@ -5324,6 +5324,9 @@
     </section>
   </main>
 
+  <script src="js/levels.js"></script>
+  <script src="js/league-rules.js"></script>
+  <script src="js/save-rules.js"></script>
   <script>
     (() => {
       'use strict';
@@ -5388,49 +5391,7 @@
         restartButton: $('restartButton'), menuButton: $('menuButton')
       };
 
-      const LEVELS = {
-        equal:   { name: 'Равный', speed: 162, pressure: .38, reaction: .20, gk: .22, gkError: 62, adapt: 0,
-          tackleWindup: .32, tackleCooldown: 1.30, tackleSpeed: 600, tackleRange: 152, tackleRecover: .62, tackleGap: .28,
-          tackleTrack: .18, tackleLead: .05, tackleSlide: .44, gkRush: 205, gkMinX: 974, gkRushReact: .30,
-          aiThink: .15, contain: 72, laneRead: .70, pressSpeed: 1.07, laneSpeed: .97,
-          interceptReach: 8, pressDelay: .22, tackleCommit: .78,
-          gkSetback: 24, gkSetSpeed: 3.9, gkShotReach: 27, gkShotSpeed: 7.8 },
-        strong:  { name: 'Сильный', speed: 174, pressure: .30, reaction: .14, gk: .185, gkError: 58, adapt: 1,
-          tackleWindup: .25, tackleCooldown: 1.05, tackleSpeed: 660, tackleRange: 166, tackleRecover: .52, tackleGap: .20,
-          tackleTrack: .11, tackleLead: .05, tackleSlide: .46, gkRush: 232, gkMinX: 962, gkRushReact: .22,
-          aiThink: .12, contain: 66, laneRead: .78, pressSpeed: 1.10, laneSpeed: 1.02,
-          interceptReach: 10, pressDelay: .16, tackleCommit: .84,
-          gkSetback: 36, gkSetSpeed: 4.3, gkShotReach: 28, gkShotSpeed: 8.2 },
-        favorite:{ name: 'Фаворит', speed: 192, pressure: .24, reaction: .08, gk: .12, gkError: 55, adapt: 2,
-          tackleWindup: .19, tackleCooldown: .82, tackleSpeed: 720, tackleRange: 180, tackleRecover: .42, tackleGap: .12,
-          tackleTrack: .05, tackleLead: .05, tackleSlide: .48, gkRush: 260, gkMinX: 950, gkRushReact: .15,
-          aiThink: .08, contain: 58, laneRead: .88, pressSpeed: 1.15, laneSpeed: 1.10,
-          interceptReach: 12, pressDelay: .08, tackleCommit: .90,
-          gkSetback: 50, gkSetSpeed: 4.9, gkShotReach: 29, gkShotSpeed: 8.6 }
-      };
 
-      // Д3 — стартовая лига, но соперники играют на свой реальный рейтинг:
-      // никаких скрытых послаблений; после повышения в Д2 растёт и класс оппозиции.
-      function careerMatchLevel(key, division) {
-        const base = LEVELS[key] || LEVELS.equal;
-        if (division === 3) return Object.assign({}, base);
-        if (division === 2) return Object.assign({}, base, {
-          speed: base.speed * 1.045, pressure: base.pressure * .90, reaction: base.reaction * 1.10,
-          laneRead: Math.min(.98, base.laneRead * 1.10), pressSpeed: base.pressSpeed * 1.04,
-          laneSpeed: base.laneSpeed * 1.04, aiThink: Math.max(.04, base.aiThink * .88),
-          tackleWindup: Math.max(.12, base.tackleWindup - .035), tackleCooldown: base.tackleCooldown * .92,
-          tackleSpeed: base.tackleSpeed * 1.05, tackleRange: base.tackleRange * 1.04,
-          tackleRecover: base.tackleRecover * .93, tackleGap: base.tackleGap * .92,
-          tackleTrack: Math.min(.95, base.tackleTrack * 1.12),
-          interceptReach: Math.max(5, base.interceptReach * 1.08),
-          pressDelay: Math.max(.025, base.pressDelay * .88), gk: Math.max(.04, base.gk * .90),
-          gkError: base.gkError * .90, gkRush: base.gkRush * 1.04, gkMinX: base.gkMinX - 5,
-          gkRushReact: Math.max(.08, base.gkRushReact * .90), gkSetback: base.gkSetback * 1.08,
-          gkSetSpeed: base.gkSetSpeed * 1.05, gkShotSpeed: base.gkShotSpeed * 1.05,
-          gkShotReach: base.gkShotReach * 1.05
-        });
-        return base;
-      }
 
       let levelKey = 'equal';
       let level = LEVELS[levelKey];
@@ -5605,13 +5566,6 @@
         return '';
       }
 
-      function careerStatsNormalize(v) {
-        const out = {};
-        for (const k of ['matches', 'wins', 'draws', 'losses', 'goals', 'assists']) {
-          out[k] = v && Number.isFinite(v[k]) ? Math.max(0, Math.round(v[k])) : 0;
-        }
-        return out;
-      }
 
       // Старый сейв начинает общий счёт с доступной статистики текущего сезона.
       function profileCareerInit() {
@@ -5765,12 +5719,6 @@
         return first.slice(0, 8).toUpperCase();
       }
 
-      // Имя и клуб попадают в innerHTML таблиц лиги и кубка, поэтому на входе
-      // вырезаем '<', '>' и '"': теги и выход из атрибута становятся невозможны.
-      function cleanProfileName(value, max) {
-        return String(value === null || value === undefined ? '' : value)
-          .replace(/[<>"]/g, '').trim().slice(0, max);
-      }
 
       function profileLoad() {
         try {
@@ -14811,7 +14759,6 @@ function updateHUD() {
       const DIV_NAMES = { 1: 'Северная лига', 2: 'Вторая лига', 3: 'Третья лига' };
       const DIV_TO_TEXT = { 1: 'Северную лигу', 2: 'Вторую лигу', 3: 'Третью лигу' };
       const DIVISION_IDS = [1, 2, 3];
-      const DIV_SIZE = 14;
       // Индексы первых 28 записей сохранены для ссылок на клубы и игроков.
       // Дивизион меняется только после сезона; новый профиль стартует в Д3.
       const LEAGUE_TEAMS = [
@@ -14880,7 +14827,6 @@ function updateHUD() {
         return Math.round(clamp(base + careerSkillRatingBonus() + rosterBonus + abilityBonus, 40, 95) * 10) / 10;
       }
       function syncOurRating() { LEAGUE_TEAMS[0].rating = careerClubRating(); }
-      const LEAGUE_TOURS = DIV_SIZE - 1;
       const LEAGUE_KEY = 'fc28-league-v5';
       // Кто в составе команды: у нас — наш отряд, у соперников — их пятёрка.
       const teamSquad = i => i === 0 ? squadNames() : LEAGUE_TEAMS[i].squad;
@@ -14940,20 +14886,6 @@ function updateHUD() {
         };
       }
 
-      function leagueScheduleValid(fixtures, division) {
-        if (!Array.isArray(fixtures) || fixtures.length !== LEAGUE_TOURS) return false;
-        const expected = new Set(divList(division));
-        return fixtures.every(round => {
-          if (!Array.isArray(round) || round.length !== DIV_SIZE / 2) return false;
-          const seen = new Set();
-          for (const pair of round) {
-            if (!Array.isArray(pair) || pair.length !== 2 || pair.some(i => !Number.isInteger(i) || !expected.has(i))) return false;
-            if (seen.has(pair[0]) || seen.has(pair[1]) || pair[0] === pair[1]) return false;
-            seen.add(pair[0]); seen.add(pair[1]);
-          }
-          return seen.size === DIV_SIZE;
-        });
-      }
 
       function leagueSave() {
         try { localStorage.setItem(LEAGUE_KEY, JSON.stringify(league)); } catch (e) { /* приватный режим */ }
@@ -14966,7 +14898,7 @@ function updateHUD() {
           const s = JSON.parse(raw);
           if (!s || s.v !== 4 || s.div !== ourDiv()) return null;
           if (!Array.isArray(s.stats) || s.stats.length !== LEAGUE_TEAMS.length) return null;
-          if (!s.fixturesByDiv || !DIVISION_IDS.every(d => leagueScheduleValid(s.fixturesByDiv[d], d))) return null;
+          if (!s.fixturesByDiv || !DIVISION_IDS.every(d => leagueScheduleValid(s.fixturesByDiv[d], divList(d)))) return null;
           if (!Array.isArray(s.table) || s.table.length !== LEAGUE_TEAMS.length) return null;
           if (!Array.isArray(s.results) || s.results.length > LEAGUE_TOURS) return null;
           s.stats = s.stats.map((rows, i) => teamSquad(i).map((_, j) => {
@@ -17990,11 +17922,9 @@ function updateHUD() {
             const rawLeague = localStorage.getItem(LEAGUE_KEY);
             savedLeague = rawLeague ? JSON.parse(rawLeague) : null;
           } catch (e) { savedLeague = null; }
-          const stats = profile.careerStats;
-          const noCareerMatches = !stats || Number(stats.matches) === 0;
-          const noLeagueMatches = !savedLeague || (savedLeague.div === 2 && Number(savedLeague.round) === 0 &&
-            (!Array.isArray(savedLeague.table) || !savedLeague.table[0] || Number(savedLeague.table[0].p) === 0));
-          if (profile.season === 28 && ourDiv() === 2 && noCareerMatches && noLeagueMatches) {
+          if (shouldMigrateUnstartedD2Career({
+            season: profile.season, div: ourDiv(), careerStats: profile.careerStats, savedLeague
+          })) {
             LEAGUE_TEAMS[0].div = 3;
             const incoming = LEAGUE_TEAMS.find(team => team.name === 'Варяг');
             if (incoming && incoming.div === 3) incoming.div = 2;
