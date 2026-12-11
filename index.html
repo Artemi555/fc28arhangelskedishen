@@ -1114,6 +1114,13 @@
     .profile-identity { margin-top: clamp(9px, 1.8cqh, 14px); padding-top: clamp(7px, 1.4cqh, 11px); border-top: 1px solid var(--line); }
     .profile-identity .field-row { margin-top: 0; }
     .profile-identity .squad-note { margin-bottom: 0; }
+    .profile-looks { margin-top: clamp(8px, 1.6cqh, 12px); }
+    .profile-looks-label { display: block; margin-bottom: 6px; color: var(--muted); font-family: var(--display); font-size: clamp(8px, 1.3cqh, 10px); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+    .profile-looks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
+    .profile-look { padding: 0; border: 1px solid rgba(116,131,154,.35); background: #101720; cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
+    .profile-look:hover { border-color: rgba(204,255,51,.6); transform: translateY(-1px); }
+    .profile-look.is-active { border-color: var(--acid); box-shadow: 0 0 0 1px var(--acid) inset; }
+    .profile-look img { display: block; width: 100%; height: 64px; object-fit: cover; object-position: center 18%; }
     .profile-side { display: grid; grid-template-rows: minmax(68px, .5fr) minmax(0, 1.5fr); gap: clamp(7px, 1.4cqh, 11px); }
     .profile-relations-slot { min-height: 68px; border: 1px dashed rgba(116,131,154,.26); background: linear-gradient(135deg, rgba(63,208,255,.025), transparent 55%, rgba(204,255,51,.025)); }
     .profile-shelf { display: flex; flex-direction: column; min-height: 0; padding: clamp(7px, 1.5cqh, 12px); border: 1px solid var(--line); background: rgba(255,255,255,.018); }
@@ -5235,6 +5242,10 @@
                 <label class="lg-field"><span>Название клуба</span><input id="profileTeam" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Краб Тим"></label>
               </div>
               <p class="squad-note">Имя появится на твоей фишке, в хронике матча и в таблице бомбардиров.</p>
+              <div class="profile-looks">
+                <span class="profile-looks-label">Внешность · спрайт из игры</span>
+                <div class="profile-looks-grid" id="profileLooksGrid"></div>
+              </div>
               <div class="profile-actions"><button class="primary" id="profileSave" type="button">Сохранить</button><button class="ghost" id="profileCancel" type="button">Отмена</button></div>
             </section>
             <section class="profile-room-panel hidden" id="profileStatsPanel" aria-label="Статистика игрока">
@@ -5620,7 +5631,8 @@
       const profile = { player: 'Игрок', team: 'Краб Тим', venue: 'sulfat', season: 28, trophies: {}, awards: [], divs: null,
         money: 15000, ledger: [], earningsHistory: [], squadLineup: null, squadOwned: [], squadReadySeason: 0,
         squadPendingLineup: [], squadPendingSeason: 0, squadLevels: {}, club: null, careerStats: null, seasonStats: null, abilities: [],
-        trainingRevision: TRAINING_REVISION, skills: { speed: 0, stamina: 0, shot: 0, pass: 0 } };
+        trainingRevision: TRAINING_REVISION, skills: { speed: 0, stamina: 0, shot: 0, pass: 0 },
+        heroPortrait: 'assets/players/hero.webp' };
       const TRAINING_SKILLS = [
         { key: 'speed', name: 'Скорость', desc: 'Ускоряет управляемого игрока; III уровень позволяет купить финт.', perk: 'Взрывной шаг', perkDesc: 'На III уровне ещё +7 п.п. к скорости игрока.' },
         { key: 'stamina', name: 'Выносливость', desc: 'Рывок дольше, запас сил быстрее восстанавливается; V уровень позволяет купить последний рывок.', perk: 'Второе дыхание', perkDesc: 'На III уровне расход рывка ниже, восстановление быстрее.' },
@@ -5921,6 +5933,7 @@
           if (p && Array.isArray(p.squadPendingLineup)) profile.squadPendingLineup = p.squadPendingLineup.slice(0, SQUAD_SIZE);
           if (p && Number.isFinite(p.squadPendingSeason)) profile.squadPendingSeason = clamp(Math.round(p.squadPendingSeason), 0, 999);
           if (p && p.squadLevels && typeof p.squadLevels === 'object') profile.squadLevels = squadLevelsNormalize(p.squadLevels);
+          if (p && typeof p.heroPortrait === 'string') profile.heroPortrait = p.heroPortrait;
           if (p && p.club && typeof p.club === 'object') profile.club = clubNormalize(p.club);
           if (p && p.careerStats && typeof p.careerStats === 'object') profile.careerStats = careerStatsNormalize(p.careerStats);
           if (p && p.seasonStats && typeof p.seasonStats === 'object') profile.seasonStats = careerStatsNormalize(p.seasonStats);
@@ -8823,6 +8836,31 @@
           '<button class="squad-train" type="button" data-squad-train="' + squadEscape(player.key) + '"' +
           (enough ? '' : ' disabled') + '>' + squadEscape(label) + '</button></div>';
       }
+      // Внешность героя — выбор из уже существующих спрайтов игры.
+      const HERO_LOOKS = Array.from(new Set(SQUAD_CATALOG.map(player => player.portrait).filter(Boolean)));
+      function heroLookCurrent() {
+        return HERO_LOOKS.includes(profile.heroPortrait) ? profile.heroPortrait : 'assets/players/hero.webp';
+      }
+      function heroLookApply() {
+        SQUAD_BY_KEY.hero.portrait = heroLookCurrent();
+      }
+      function heroLooksRender() {
+        const grid = $('profileLooksGrid');
+        if (!grid) return;
+        const current = heroLookCurrent();
+        grid.innerHTML = HERO_LOOKS.map(path =>
+          '<button class="profile-look' + (path === current ? ' is-active' : '') + '" type="button" data-hero-look="' +
+          squadEscape(path) + '" aria-pressed="' + (path === current) + '">' +
+          '<img src="' + squadEscape(path) + '" alt="" loading="lazy" decoding="async"></button>').join('');
+      }
+      function heroLookChoose(path) {
+        if (!HERO_LOOKS.includes(path)) return;
+        profile.heroPortrait = path;
+        profileSave();
+        heroLookApply();
+        heroLooksRender();
+        profileRoomRender();
+      }
       const squadValidKeys = keys => Array.isArray(keys) && keys.length === SQUAD_SIZE && keys[0] === 'hero' &&
         keys.every(key => !!SQUAD_BY_KEY[key]) && new Set(keys).size === SQUAD_SIZE;
       const squadOwns = key => {
@@ -9356,7 +9394,7 @@
       function profileIdentityToggle() {
         $('profilePlayer').value = profile.player;
         $('profileTeam').value = profile.team;
-        profileRoomPanelToggle('profileIdentityPanel', 'profilePlayerSprite');
+        profileRoomPanelToggle('profileIdentityPanel', 'profilePlayerSprite', heroLooksRender);
       }
 
       function profileIdentityCancel() {
@@ -18778,6 +18816,7 @@ function updateHUD() {
       profileLoad();
       squadInitialize();
       squadTrainingApply();
+      heroLookApply();
       migrateUnstartedD2CareerToD3();
       penLoadMemory();
       newspaperLoad();
@@ -18853,6 +18892,10 @@ function updateHUD() {
         }
       });
       $('profileSave').addEventListener('click', profileCommit);
+      $('profileLooksGrid').addEventListener('click', e => {
+        const look = e.target.closest('[data-hero-look]');
+        if (look) heroLookChoose(look.getAttribute('data-hero-look'));
+      });
       $('profileCancel').addEventListener('click', profileIdentityCancel);
       $('profilePlayer').addEventListener('keydown', e => { if (e.code === 'Enter') profileCommit(); e.stopPropagation(); });
       $('profileTeam').addEventListener('keydown', e => { if (e.code === 'Enter') profileCommit(); e.stopPropagation(); });
