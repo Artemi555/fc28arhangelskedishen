@@ -1,0 +1,253 @@
+// Смоук-тесты игровых моментов через jsdom: грузим страницу как браузер
+// (только скрипты — картинки и стили не нужны) и дёргаем реальные функции игры.
+// Запуск: node tools/smoke.js [baseUrl]
+const { JSDOM, VirtualConsole, requestInterceptor } = require('jsdom');
+
+const BASE = process.argv[2] || 'http://127.0.0.1:3001/';
+const PROFILE_KEY = 'fc28-profile-v1';
+
+// Тесту нужны только HTML и скрипты: картинки и стили отдаём пустыми.
+const scriptsOnly = requestInterceptor(request => {
+  const url = request.url;
+  if (/\.js(\?|$)/.test(url)) return undefined;
+  if (url === BASE || /\.html?(\?|$)/.test(url)) return undefined;
+  return new Response('', { headers: { 'Content-Type': 'text/plain' } });
+});
+
+function makeCtxStub(canvas) {
+  const store = {};
+  return new Proxy(store, {
+    get(t, key) {
+      if (key === 'canvas') return canvas;
+      if (key === 'measureText') return () => ({ width: 0 });
+      if (key === 'getImageData') return () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 });
+      if (key === 'createImageData') return () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 });
+      if (key in t) return t[key];
+      // Градиенты и прочие «фабрики» объектов: возвращаем объект с addColorStop.
+      return () => ({ addColorStop() {} });
+    },
+    set(t, key, value) { t[key] = value; return true; }
+  });
+}
+
+async function main() {
+  const pageErrors = [];
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', err => {
+    const msg = String(err && err.message || err);
+    if (/Could not load|Not implemented/.test(msg)) return;
+    pageErrors.push('jsdomError: ' + msg);
+  });
+  vc.on('error', (...args) => pageErrors.push('console.error: ' + args.join(' ')));
+
+  const dom = await JSDOM.fromURL(BASE, {
+    resources: { interceptors: [scriptsOnly] },
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    virtualConsole: vc,
+    beforeParse(window) {
+      window.addEventListener('error', e => pageErrors.push('window.error: ' + (e.message || e.error)));
+      window.addEventListener('unhandledrejection', e =>
+        pageErrors.push('unhandledrejection: ' + (e.reason && e.reason.message || e.reason)));
+      const proto = window.HTMLCanvasElement.prototype;
+      proto.getContext = function () { return makeCtxStub(this); };
+      proto.toDataURL = () => 'data:image/png;base64,';
+      proto.requestPointerLock = function () {};
+      window.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+      window.HTMLMediaElement.prototype.pause = function () {};
+      window.HTMLMediaElement.prototype.load = function () {};
+      window.Element.prototype.setPointerCapture = function () {};
+      window.Element.prototype.releasePointerCapture = function () {};
+      window.Element.prototype.requestPointerLock = function () {};
+      window.scrollTo = () => {};
+    }
+  });
+
+  const win = dom.window;
+  await new Promise(resolve => {
+    if (win.document.readyState === 'complete') resolve();
+    else win.addEventListener('load', resolve);
+  });
+  await new Promise(r => setTimeout(r, 150));
+
+  const results = [];
+  const evalIn = code => {
+    if (typeof win.__fc28Test !== 'function') throw new Error('нет хука __fc28Test');
+    return win.__fc28Test(code);
+  };
+  const check = (name, fn) => {
+    try {
+      const detail = fn();
+      results.push({ name, ok: true, detail: detail || '' });
+    } catch (err) {
+      results.push({ name, ok: false, detail: String(err && err.stack || err).split('\n').slice(0, 3).join(' | ') });
+    }
+  };
+  const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
+
+  check('T0 · страница загрузилась без ошибок', () => {
+    assert(pageErrors.length === 0, pageErrors.slice(0, 5).join(' ;; '));
+    assert(typeof evalIn('profileLoad') === 'function', 'нет profileLoad');
+    return 'ошибок: 0';
+  });
+
+  check('T1 · внешность: сетка из17 спрайтов и выбор применяется', () => {
+    evalIn('profileIdentityToggle()');
+    const buttons = win.document.querySelectorAll('#profileLooksGrid .profile-look');
+    assert(buttons.length === 17, 'в сетке ' + buttons.length + ' кнопок вместо17');
+    const before = evalIn('profile.heroPortrait');
+    const target = Array.from(buttons).find(b => (b.getAttribute('data-hero-look') || '') !== before);
+    assert(target, 'нет альтернативного спрайта');
+    target.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+    const out = JSON.parse(evalIn(`JSON.stringify({
+      after: profile.heroPortrait, applied: SQUAD_BY_KEY.hero.portrait })`));
+    const saved = JSON.parse(win.localStorage.getItem(PROFILE_KEY) || '{}');
+    assert(out.after !== before && out.after === out.applied, 'выбор не применился: ' + JSON.stringify(out));
+    assert(saved.heroPortrait === out.after, 'выбор не сохранился в localStorage');
+    return before.split('/').pop() + ' → ' + out.after.split('/').pop();
+  });
+
+  check('T2 · прокачка: покупка уровня повышает рейтинг и перки', () => {
+    evalIn('profile.money = 500000; profileSave();');
+    const control = evalIn(`squadTrainControl(SQUAD_CATALOG.find(p => p.key === 'kirill'))`);
+    assert(control.includes('Прокачать'), 'кнопка прокачки не рендерится');
+    const before = evalIn(`SQUAD_CATALOG.find(p => p.key === 'kirill').rating`);
+    evalIn(`squadTrain('kirill')`);
+    const out = JSON.parse(evalIn(`JSON.stringify({
+      level: squadTrainingLevel('kirill'),
+      rating: SQUAD_CATALOG.find(p => p.key === 'kirill').rating,
+      perk: SQUAD_CATALOG.find(p => p.key === 'kirill').perkSpeed })`));
+    assert(out.level === 1, 'уровень не поднялся: ' + out.level);
+    assert(out.rating === before + 1, 'рейтинг не вырос: ' + before + ' → ' + out.rating);
+    assert(Math.abs(out.perk - 1.12 * 1.02) < 1e-9, 'perkSpeed не масштабируется: ' + out.perk);
+    return 'ур.1, рейтинг ' + before + '→' + out.rating + ', perkSpeed ' + out.perk.toFixed(4);
+  });
+
+  check('T3 · ассист: цепочка «пас → гол» записывает передавшего', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      reset(); elapsed = 10;
+      const m0 = teammates[0], m1 = teammates[1];
+      ball.owner = null; ball.shooter = m0;
+      ball.assistFrom = m1; ball.assistTime = elapsed - 3;
+      creditGoal();
+      const inside = { scorer: lastCredit.scorer, assist: lastCredit.assist };
+      ball.assistTime = elapsed - 30;
+      creditGoal();
+      return JSON.stringify({ inside, late: lastCredit,
+        names: [m0.full, m1.full] });
+    })()`));
+    assert(out.inside.scorer === out.names[0], 'бомбардир не совпал: ' + JSON.stringify(out));
+    assert(out.inside.assist === out.names[1], 'ассист не записан: ' + JSON.stringify(out));
+    assert(out.late.assist === null, 'вне9-секундного окна ассист засчитан: ' + JSON.stringify(out.late));
+    return out.names[0] + ' ← ' + out.names[1] + '; вне окна — без ассиста';
+  });
+
+  check('T4 · распасовка: партнёр с мячом отдаёт второму партнёру', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      reset(); elapsed = 10;
+      const m0 = teammates[0], m1 = teammates[1];
+      m0.x = 870; m0.y = 300; m0.aiThink = 0; m0.holdTime = 0;
+      m0.cooldown = 0; m0.frozen = false; m0.crossRun = null;
+      m1.x = 960; m1.y = 420; m1.frozen = false;
+      hero.x = 420; hero.y = 520;
+      defenders.forEach(d => { d.x = 300; d.y = 120; d.stun = 0; d.tackleState = 'normal'; });
+      keeper.x = 1145; keeper.y = 360; keeper.rushing = false;
+      ball.owner = m0; ball.kind = 'dribble'; ball.receiver = null;
+      ball.assistFrom = null;
+      updateTeammates(0.016);
+      return JSON.stringify({ kind: ball.kind,
+        toSecond: ball.receiver === m1, fromFirst: ball.assistFrom === m0,
+        train: m0.trainLevel });
+    })()`));
+    assert(out.kind === 'pass' && out.toSecond, 'партнёр не отдал второму: ' + JSON.stringify(out));
+    assert(out.fromFirst, 'пас не помечен передавшим: ' + JSON.stringify(out));
+    return 'kind=pass, receiver=второй, assistFrom=первый (ур.' + out.train + ')';
+  });
+
+  check('T5 · прокачка: с уровнем5 ИИ бьёт там, где без уровня отдаёт', () => {
+    const run = level => JSON.parse(evalIn(`(() => {
+      // Состав тасуется при каждом reset — уровни ставим всем партнёрам.
+      SQUAD_CATALOG.forEach(p => { if (p.key !== 'hero') profile.squadLevels[p.key] = ${level}; });
+      reset(); elapsed = 10;
+      const m0 = teammates[0], m1 = teammates[1];
+      const key = SQUAD[m0.heroSlot] && SQUAD[m0.heroSlot].key;
+      m0.x = 890; m0.y = 360; m0.aiThink = 0; m0.holdTime = 0;
+      m0.cooldown = 0; m0.frozen = false; m0.crossRun = null;
+      m1.x = 500; m1.y = 520; m1.frozen = false;
+      hero.x = 420; hero.y = 520;
+      defenders.forEach(d => { d.x = 300; d.y = 120; d.stun = 0; d.tackleState = 'normal'; });
+      keeper.x = 1145; keeper.y = 360;
+      ball.owner = m0; ball.kind = 'dribble'; ball.receiver = null;
+      updateTeammates(0.016);
+      return JSON.stringify({ kind: ball.kind, train: m0.trainLevel, key: key || '' });
+    })()`));
+    const noLevel = run(0);
+    const maxLevel = run(5);
+    assert(noLevel.train === 0, 'уровень0 не применился: ' + JSON.stringify(noLevel));
+    assert(maxLevel.train === 5, 'уровень5 не применился: ' + JSON.stringify(maxLevel));
+    assert(noLevel.kind !== 'shot', 'без уровня всё равно бьёт: ' + JSON.stringify(noLevel));
+    assert(maxLevel.kind === 'shot', 'с уровнем5 не бьёт с x=890: ' + JSON.stringify(maxLevel));
+    return 'без уровня — ' + noLevel.kind + ', ур.5 — shot (' + maxLevel.key + ')';
+  });
+
+  check('T6 · лимиты: матч сбрасывает «поцелуй/ночь», «300» — без ограничений', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const row = profileRoomRelationshipGuest();
+      const rel = row ? row.relation : clubGuestState('raya');
+      rel.score = 90; rel.trust = 80; rel.comfort = 80; rel.kissed = true;
+      rel.roomActs = { night: clubState().night, kiss: clubState().night,
+        game300: clubState().night, otkup: clubState().night };
+      profileRoomActsRender();
+      const before = profileRoomActState('kiss').locked + '/' + profileRoomActState('night').locked;
+      const game300 = profileRoomActState('game300').locked;
+      profileRoomActsRefresh();
+      const after = profileRoomActState('kiss').locked + '/' + profileRoomActState('night').locked;
+      return JSON.stringify({ before, after, game300, night: clubState().night });
+    })()`));
+    assert(out.before === 'true/true', 'до сброса не было лимита: ' + out.before);
+    assert(out.after === 'false/false', 'после сброса лимит остался: ' + out.after);
+    assert(out.game300 === false, '«300» под ночным лимитом: locked=' + out.game300);
+    return 'ночь ' + out.night + ': до ' + out.before + ' → после ' + out.after + ', «300» свободна';
+  });
+
+  check('T7 · приглашение + победа → сцена поцелуя; поражение → удар', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const g = CLUB_GUESTS.find(x => x.cutscenes && x.cutscenes.kiss);
+      const rel = clubGuestState(g.id);
+      const setup = () => {
+        rel.invited = true; rel.needsApology = false; rel.emotion = 'warm';
+        rel.kissed = false; rel.pendingCutscene = null;
+        rel.score = 50; rel.trust = 40; rel.comfort = 30;
+      };
+      setup();
+      clubResolveMatchInvite({ league: true, us: 2, them: 1, credits: [] });
+      const win = { cut: rel.pendingCutscene, kissed: rel.kissed, invited: rel.invited };
+      setup();
+      clubResolveMatchInvite({ league: true, us: 0, them: 2, credits: [] });
+      const loss = { cut: rel.pendingCutscene, score: rel.score };
+      setup();
+      clubResolveMatchInvite({ league: true, us: 1, them: 1, credits: [] });
+      const draw = { cut: rel.pendingCutscene };
+      return JSON.stringify({ id: g.id, win, loss, draw });
+    })()`));
+    assert(out.win.cut === 'kiss' && out.win.kissed === true && out.win.invited === false,
+      'победа без поцелуя: ' + JSON.stringify(out.win));
+    assert(out.loss.cut === 'match-hit' || out.loss.cut === 'displeased',
+      'поражение без реакции: ' + JSON.stringify(out.loss));
+    assert(out.draw.cut === null, 'ничья неожиданно даёт сцену: ' + JSON.stringify(out.draw));
+    return out.id + ': победа→kiss, поражение→' + out.loss.cut + ', ничья→без сцены';
+  });
+
+  const failed = results.filter(r => !r.ok);
+  for (const r of results) {
+    console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
+  }
+  console.log('---');
+  console.log('Итого: ' + (results.length - failed.length) + '/' + results.length +
+    (pageErrors.length ? '; ошибок страницы: ' + pageErrors.length : ''));
+  if (pageErrors.length) pageErrors.slice(0, 8).forEach(e => console.log('  ' + e));
+  win.close();
+  process.exit(failed.length || pageErrors.length ? 1 : 0);
+}
+
+main().catch(err => { console.error('SMOKE CRASH:', err); process.exit(2); });

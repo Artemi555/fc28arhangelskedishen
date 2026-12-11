@@ -7463,6 +7463,15 @@
             relation.line = 'Ты неудачник';
             relation.note = 'Она недовольна поражением.';
             relation.pendingCutscene = guest.cutscenes && guest.cutscenes.matchHit ? 'match-hit' : 'displeased';
+          } else if (outcome === 'win' && guest.cutscenes && guest.cutscenes.kiss &&
+              !relation.needsApology && !['hurt', 'guarded', 'displeased'].includes(relation.emotion)) {
+            // Позвал на матч и победил: радость на трибуне переходит
+            // в сцену поцелуя — она согласна, напряжения между вами нет.
+            relation.line = 'Трибуна ревёт, а она сжимает твою руку: «Вот это я понимаю — победа!»';
+            relation.note = 'Она пришла на матч · победа · поцелуй';
+            relation.kissed = true;
+            relation.pendingCutscene = 'kiss';
+            relation.pendingCutsceneConsensual = true;
           } else {
             relation.line = outcome === 'win'
               ? 'Ты позвал меня на отличный матч. Я рада, что была на трибуне.'
@@ -9706,7 +9715,7 @@
           const actions = $('profileRoomGameActions');
           actions.hidden = false;
           actions.querySelector('[data-game-take]').hidden = false;
-          actions.querySelector('[data-game-otkup]').hidden = relation.roomActs.otkup === clubState().night;
+          actions.querySelector('[data-game-otkup]').hidden = false;
           profileSave();
           profileRoomGameAnimate('lose');
         } else {
@@ -9735,8 +9744,6 @@
         if (!profileRoomGame) return;
         const guest = profileRoomGame.guest, relation = profileRoomGame.relation;
         if (!relation.roomActs) relation.roomActs = { night: -1, kiss: -1, game300: -1, otkup: -1 };
-        if (relation.roomActs.otkup === clubState().night) return;
-        relation.roomActs.otkup = clubState().night;
         const data = PROFILE_ROOM_GAME_GIRLS[guest.id];
         const text = ((relation.line || '') + ' ' + ((data && data.otkup) || PROFILE_ROOM_GAME_GENERIC.otkup)).trim();
         relation.line = text;
@@ -9752,7 +9759,9 @@
         if (!close) return { locked: true, hint: 'нет гостьи' };
         const relation = close.relation;
         const acts = relation.roomActs || {};
-        if (acts[kind] === clubState().night) return { locked: true, hint: 'уже этой ночью' };
+        // «300» — без ограничений: сыграть можно сколько угодно раз,
+        // ночной лимит на неё не действует.
+        if (kind !== 'game300' && acts[kind] === clubState().night) return { locked: true, hint: 'уже этой ночью' };
         if (kind === 'night' && !relation.kissed) return { locked: true, hint: 'сначала поцелуй' };
         return { locked: false, hint: PROFILE_ROOM_ACT_HINTS[kind] };
       }
@@ -9768,6 +9777,18 @@
         }
       }
 
+      // После каждого матча лимиты действий обновляются: ночь, поцелуй
+      // и «300» снова открываются, не дожидаясь нового вечера в клубе.
+      function profileRoomActsRefresh() {
+        for (const guest of CLUB_GUESTS) {
+          const relation = clubGuestState(guest.id);
+          if (!relation || !relation.roomActs) continue;
+          relation.roomActs = { night: -1, kiss: -1, game300: -1, otkup: -1 };
+        }
+        profileRoomActsRender();
+        profileSave();
+      }
+
       function profileRoomAct(kind) {
         if (!PROFILE_ROOM_ACT_ORDER.includes(kind)) return;
         const close = profileRoomRelationshipGuest();
@@ -9776,7 +9797,7 @@
         if (state.locked) { profileRoomActsRender(); return; }
         const guest = close.guest, relation = close.relation;
         if (!relation.roomActs) relation.roomActs = { night: -1, kiss: -1, game300: -1, otkup: -1 };
-        relation.roomActs[kind] = clubState().night;
+        if (kind !== 'game300') relation.roomActs[kind] = clubState().night;
         if (kind === 'kiss') relation.kissed = true;
         if (kind === 'game300') { profileRoomGameStart(guest, relation); profileRoomActsRender(); return; }
         profileRoomGameClose();
@@ -18585,6 +18606,7 @@ function updateHUD() {
           }
         }
         careerRecordMatch(m);
+        profileRoomActsRefresh();
         if (!m.paid && (m.league || m.ldfk || (m.cup && m.us !== m.them))) {
           m.paid = true;
           const pay = matchPayout(m);
@@ -19112,6 +19134,10 @@ function updateHUD() {
       reset();
       if (psNews.pending.length) newspaperPresentPending('menu');
       requestAnimationFrame(frame);
+
+      // Тестовый доступ для tools/smoke.js: прямой eval внутри замыкания —
+      // игра отдаёт тестам свои функции, на логику это не влияет.
+      window.__fc28Test = code => eval(code);
     })();
   </script>
 </body>
