@@ -9986,6 +9986,7 @@
           p.perkSpeed = m.perkSpeed || 1;
           p.perkPass = m.perkPass || 1;
           p.perkFinish = !!m.perkFinish;
+          p.trainLevel = squadTrainingLevel(m.key);
           return p;
         };
         teammates = [
@@ -10802,6 +10803,7 @@
         ball.crossShot = false;
         if (ball.owner !== shooter) return;
         const rawCharge = shooter === hero ? clamp((charge - .18) / .82, 0, 1) : charge;
+        const trained = clamp(shooter.trainLevel || 0, 0, 5);
         const openPlayShot = trainingOpenPlayShotActive(shooter);
         const shotSkillLevel = openPlayShot ? trainingSkillLevel('shot') : 0;
         const oneTouchShot = openPlayShot && shotSkillLevel >= 3 && trainingAbilityOwned('touchShot') &&
@@ -10838,12 +10840,16 @@
           const span = Math.max(90, (GOAL.x + 20) - shooter.x);
           const across = clamp(Math.abs(far - shooter.y) / span, 0, 1.7);
           let error = 8.0 + across * 14 + (pressure < 90 ? 5.5 : 0);
+          // Прокачка состава: обученный партнёр бьёт точнее — с каждым
+          // уровнем тренировки разброс падает почти на четверть к пятому.
+          error *= 1 - .047 * trained;
+          if (shooter.perkFinish) error *= .87;
           error += shooter.volleyError || 0;
           shooter.volleyError = 0;
           targetY = clamp(far + rand(-error, error), GOAL.top + 10, GOAL.bottom - 10);
         }
         const a = Math.atan2(targetY - shooter.y, GOAL.x + 20 - shooter.x);
-        let speed = shooter === hero ? 650 + charge * 360 + shotSkillLevel * 20 : rand(860, 975);
+        let speed = shooter === hero ? 650 + charge * 360 + shotSkillLevel * 20 : rand(860, 975) * (1 + .022 * trained);
         if (oneTouchShot) speed += 110;
         if (fireShot) speed *= 1.18;
         ball.owner = null;
@@ -11220,13 +11226,32 @@
               const keeperOut = dist(keeper, mate) < 150;
               // Насколько широко видны ворота из этой точки. Из-за лицевой
               // линии или от флага партнёр больше не лупит наудачу.
-              const angleOk = goalOpenAngle(mate) > .47;
+              // Прокачка: обученный партнёр решается бить раньше — и с
+              // более острым угла, чем игрок без тренировок.
+              const trained = clamp(mate.trainLevel || 0, 0, 5);
+              const angleOk = goalOpenAngle(mate) > .47 - .024 * trained;
               // Партнёр обязан определиться быстро: долгое ведение
               // превращает эпизод в затяжной, поэтому есть предел.
               const mustResolve = mate.holdTime > 1.15;
-              if ((mate.x > 930 && laneClear && keeperClear && angleOk) ||
-                  (keeperOut && mate.x > 884 && laneClear && angleOk) || timeLeft < 2.2) {
+              // Распасовка: второй партнёр открыт и линия чиста — отдаём
+              // ему и сразу уходим вперёд, а не ждём мяч на месте.
+              const other = teammates.find(m => m !== mate);
+              let mateLane = false, mateOpen = false;
+              if (other && !other.frozen) {
+                const gap = Math.min(...defenders.map(d => d.tackleState === 'recover' ? 999 :
+                  segmentInfo(d.x, d.y, mate.x, mate.y, other.x, other.y).d));
+                mateLane = gap > 30 + level.adapt * 12 &&
+                  segmentInfo(keeper.x, keeper.y, mate.x, mate.y, other.x, other.y).d > 26;
+                mateOpen = Math.min(...defenders.map(d => dist(d, other))) > 56;
+              }
+              const matePassReady = !!other && !other.frozen && mate.cooldown <= 0 && mateLane && mateOpen;
+              if ((mate.x > 930 - 11 * trained && laneClear && keeperClear && angleOk) ||
+                  (keeperOut && mate.x > 884 - 9 * trained && laneClear && angleOk) || timeLeft < 2.2) {
                 releaseShot(mate, .7);
+              } else if (matePassReady && (pressure >= 100 || other.x > mate.x + 40 || !heroLane)) {
+                passBall(mate, other);
+                mate.targetX = clamp(mate.x + 96, mate.x, 1030);
+                mate.targetY = clamp(360 + (mate.y < 360 ? -1 : 1) * 64, 210, 510);
               } else if (mate.cooldown <= 0 && heroLane && (hero.x > mate.x - 320 || pressure < 95)) {
                 passBall(mate, hero);
               } else if (mustResolve) {
@@ -11237,7 +11262,7 @@
                 const aimY = clamp(mate.y, GOAL.top + 26, GOAL.bottom - 26);
                 const lane = segmentInfo(nearDef.x, nearDef.y, mate.x, mate.y, GOAL.x + 10, aimY).d;
                 mate.resolveTries = (mate.resolveTries || 0);
-                if (mate.x > 830 && lane > 36 + level.adapt * 12 && angleOk) {
+                if (mate.x > 830 - 9 * trained && lane > 36 + level.adapt * 12 - 4.5 * trained && angleOk) {
                   releaseShot(mate, .62);
                 } else if (mate.resolveTries < 2) {
                   // Линия перекрыта вплотную — уходим в сторону и бьём позже.
@@ -11246,10 +11271,16 @@
                   mate.holdTime = .5;
                   mate.aiDodge = nearDef.y >= mate.y ? -1 : 1;
                   mate.aiDodgeClock = .45;
-                } else if (mate.x > 820) {
+                } else if (mate.x > 820 - 9 * trained) {
                   // Идеала не будет: бьём по воротам. Отдать мяч в закрытую
                   // линию хуже любого удара.
                   releaseShot(mate, .62);
+                } else if (matePassReady) {
+                  // Свободный партнёр открыт — выходим из замкнутого
+                  // положения распасовкой, а не затяжным ведением.
+                  passBall(mate, other);
+                  mate.targetX = clamp(mate.x + 96, mate.x, 1030);
+                  mate.targetY = clamp(360 + (mate.y < 360 ? -1 : 1) * 64, 210, 510);
                 } else if (mate.cooldown <= 0 && heroLane) {
                   passBall(mate, hero);
                 } else {
@@ -11267,15 +11298,23 @@
             let ty = mate.targetY + wave;
             // В финальной трети партнёры не стоят на своих местах:
             // один врывается на дальнюю штангу, второй ждёт откат назад.
-            if (ball.owner === hero && hero.x > 820) {
-              const farSide = hero.y < 360 ? 1 : -1;
-              if (i === 0) {
+            // Рывки идут и за партнёром с мячом — только так распасовка
+            // доходит до створа, а не замыкается в центре поля.
+            const carrier = ball.owner;
+            const ourCarry = carrier && (carrier === hero || teammates.indexOf(carrier) >= 0)
+              ? carrier : null;
+            if (ourCarry && ourCarry.x > 820) {
+              const farSide = ourCarry.y < 360 ? 1 : -1;
+              // С мячом у партнёра свободный игрок врывается в коридор
+              // к дальней штанге; с мячом у героя роли прежние: первый
+              // на штангу, второй — на откат.
+              if (ourCarry !== hero || i === 0) {
                 // Дальняя штанга, но строго в коридоре створа: из-за
                 // линии ворот забить нельзя, а туда партнёр и убегал.
-                tx = clamp(hero.x + 86, 930, 1022);
+                tx = clamp(ourCarry.x + 86, 930, 1022);
                 ty = clamp(360 + farSide * 88 + wave * .3, GOAL.top + 10, GOAL.bottom - 10);
               } else {
-                tx = clamp(hero.x - 36, 860, 1010);
+                tx = clamp(ourCarry.x - 36, 860, 1010);
                 ty = clamp(360 - farSide * 58 + wave * .4, 258, 462);
               }
               // Не лезем вратарю в руки: отходим от него вдоль поля,
@@ -12260,7 +12299,9 @@
           // Перк завершения партнёра: он сложнее для вратаря на сильном уровне.
           const taker = ball.shooter || hero;
           const mateBonus = taker !== hero ? [1, .94, .89][level.adapt] || 1 : 1;
-          const perk = (taker.perkFinish ? [.88, .82, .76][level.adapt] || .88 : 1) * mateBonus;
+          // Прокачка: у обученного бомбардира вратарь тянется короче.
+          const trainedReach = 1 - .03 * clamp(taker.trainLevel || 0, 0, 5);
+          const perk = (taker.perkFinish ? [.88, .82, .76][level.adapt] || .88 : 1) * mateBonus * trainedReach;
           const duelReach = !soloDuel ? 1
             : keeper.beaten > 0 ? .42 + level.adapt * .04
             : keeper.duel === 'commit' ? .62 + level.adapt * .05
