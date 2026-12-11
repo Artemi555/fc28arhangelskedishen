@@ -1158,6 +1158,62 @@
     .profile-room-game-action { padding: clamp(6px, 1.1cqh, 9px) clamp(9px, 1.6cqh, 12px); border: 1px solid rgba(226,240,255,.35); background: rgba(255,255,255,.03); color: var(--ink); font-family: var(--display); font-size: clamp(9px, 1.45cqh, 11px); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: border-color .16s ease, background .16s ease; }
     .profile-room-game-action:hover { border-color: rgba(255,133,199,.7); background: rgba(255,133,199,.1); }
     .profile-room-game-action[hidden] { display: none; }
+    .profile-room-game { position: relative; overflow: hidden; }
+    .profile-room-stage { position: relative; width: 100%; }
+    .profile-room-ball { position: absolute; width: clamp(20px, 3.6cqh, 32px); height: clamp(20px, 3.6cqh, 32px); border-radius: 50%; opacity: 0; pointer-events: none; z-index: 2; border: 1px solid #23262b;
+      background:
+        radial-gradient(circle at 50% 42%, #14161a 0 17%, transparent 18%),
+        radial-gradient(circle at 16% 74%, #14161a 0 11%, transparent 12%),
+        radial-gradient(circle at 84% 72%, #14161a 0 11%, transparent 12%),
+        radial-gradient(circle at 76% 22%, #14161a 0 10%, transparent 11%),
+        radial-gradient(circle at 22% 24%, #14161a 0 10%, transparent 11%),
+        radial-gradient(circle at 35% 95%, #14161a 0 8%, transparent 9%),
+        radial-gradient(circle at 65% 95%, #14161a 0 7%, transparent 8%),
+        #f2f3f5;
+      box-shadow: inset -3px -4px 7px rgba(0,0,0,.4), inset 2px 3px 5px rgba(255,255,255,.75), 0 3px 8px rgba(0,0,0,.55); }
+    .profile-room-ball-fly { left: 50%; bottom: -8%; transform: translateX(-50%) scale(.7); }
+    .profile-room-stage.is-kick .profile-room-ball-fly { animation: roomBallFly .64s cubic-bezier(.32,.12,.62,1) forwards; }
+    .profile-room-stage.is-land .profile-room-ball-fly { animation: roomBallLand .4s ease-in forwards; }
+    @keyframes roomBallFly {
+      0% { opacity: 1; bottom: -8%; transform: translateX(-50%) scale(.7) rotate(0deg); }
+      55% { opacity: 1; bottom: 58%; transform: translateX(-50%) scale(1) rotate(330deg); }
+      100% { opacity: 1; bottom: 45%; transform: translateX(-50%) scale(1.05) rotate(560deg); }
+    }
+    @keyframes roomBallLand {
+      0% { opacity: 1; bottom: 45%; transform: translateX(-50%) scale(1.05) rotate(560deg); }
+      100% { opacity: 0; bottom: 4%; transform: translateX(-50%) scale(.9) rotate(650deg); }
+    }
+    .profile-room-bam { position: absolute; left: 50%; bottom: 45%; z-index: 3; opacity: 0; pointer-events: none; font-family: var(--display); font-weight: 900; font-size: clamp(20px, 4.4cqh, 36px); letter-spacing: .08em; color: #ffd166; text-shadow: 0 2px 0 #a83c00, 0 0 16px rgba(255,130,0,.85); transform: translate(-50%, 50%) scale(.3); }
+    .profile-room-stage.is-bam .profile-room-bam { animation: roomBam .6s ease-out forwards; }
+    @keyframes roomBam {
+      0% { opacity: 0; transform: translate(-50%, 50%) scale(.3) rotate(-10deg); }
+      30% { opacity: 1; transform: translate(-50%, 50%) scale(1.2) rotate(5deg); }
+      65% { opacity: 1; transform: translate(-50%, 50%) scale(1) rotate(-2deg); }
+      100% { opacity: 0; transform: translate(-50%, 50%) scale(1.06) rotate(0deg); }
+    }
+    .profile-room-stage.is-bam .profile-room-act-art { animation: roomShake .45s ease-in-out; }
+    .profile-room-game.is-hit { animation: roomShake .45s ease-in-out; }
+    @keyframes roomShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-6px, 3px); }
+      40% { transform: translate(5px, -3px); }
+      60% { transform: translate(-4px, 2px); }
+      80% { transform: translate(3px, -2px); }
+    }
+    .profile-room-ball-cam { left: 50%; top: 10%; transform: translateX(-50%) scale(.4); }
+    .profile-room-game.is-hit .profile-room-ball-cam { animation: roomBallCam .52s ease-in forwards; }
+    @keyframes roomBallCam {
+      0% { opacity: 1; top: 10%; transform: translateX(-50%) scale(.4) rotate(0deg); }
+      80% { opacity: 1; }
+      100% { opacity: 0; top: 58%; transform: translateX(-50%) scale(4.6) rotate(760deg); }
+    }
+    .profile-room-game::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 55%, rgba(255,70,45,.6), rgba(130,0,0,.4) 45%, transparent 78%); }
+    .profile-room-game.is-hit::after { animation: roomHitFlash .65s ease-out .3s forwards; }
+    @keyframes roomHitFlash {
+      0% { opacity: 0; }
+      35% { opacity: 1; }
+      100% { opacity: 0; }
+    }
     .profile-contract-total { margin: 8px 0 0; padding: 7px 9px; border-left: 2px solid var(--acid); color: var(--ink-2); background: rgba(204,255,51,.045); }
     .profile-contract-subhead { margin: 10px 0 5px; color: var(--sky); font: 700 clamp(9px,1.5cqh,11px)/1.25 var(--display); letter-spacing: .12em; text-transform: uppercase; }
     .profile-contract-table-wrap { width: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3e5062 #101720; }
@@ -5220,12 +5276,17 @@
                   <button class="profile-room-game-aim" type="button" data-game-aim="post"><b>В перекладину</b><span>сложно</span><em>100 очков</em></button>
                   <button class="profile-room-game-aim" type="button" data-game-aim="cross"><b>В крестовину</b><span>легенда двора</span><em>300 очков</em></button>
                 </div>
+                <span class="profile-room-ball profile-room-ball-cam" aria-hidden="true"></span>
                 <div class="profile-room-game-actions" id="profileRoomGameActions" hidden>
                   <button class="profile-room-game-action" type="button" data-game-take>Принять удар</button>
                   <button class="profile-room-game-action" type="button" data-game-otkup hidden>Откупиться</button>
                 </div>
               </div>
-              <img class="profile-room-act-art" id="profileRoomActArt" alt="" hidden />
+              <div class="profile-room-stage" id="profileRoomStage">
+                <img class="profile-room-act-art" id="profileRoomActArt" alt="" hidden />
+                <span class="profile-room-ball profile-room-ball-fly" aria-hidden="true"></span>
+                <span class="profile-room-bam" aria-hidden="true">БАМ!</span>
+              </div>
               <p class="profile-contract-note profile-room-act-result" id="profileRoomActResult" hidden></p>
             </section>
               </div>
@@ -9423,7 +9484,32 @@
       function profileRoomGameClose() {
         profileRoomGame = null;
         const box = $('profileRoomGame');
-        if (box) box.hidden = true;
+        if (box) { box.hidden = true; box.classList.remove('is-hit'); }
+        const stage = $('profileRoomStage');
+        if (stage) stage.classList.remove('is-kick', 'is-bam', 'is-land');
+      }
+
+      // Анимация удара: победа — мяч летит в кадр и «БАМ!» по пятой точке,
+      // поражение — мяч летит в камеру со вспышкой. Звук — в момент попадания.
+      function profileRoomGameAnimate(kind) {
+        const stage = $('profileRoomStage');
+        const box = $('profileRoomGame');
+        if (kind === 'win') {
+          stage.classList.remove('is-kick', 'is-bam', 'is-land');
+          void stage.offsetWidth;
+          stage.classList.add('is-kick');
+          setTimeout(() => {
+            stage.classList.add('is-bam');
+            sfx('goal');
+            setTimeout(() => stage.classList.add('is-land'), 260);
+          }, 640);
+        } else {
+          box.classList.remove('is-hit');
+          void box.offsetWidth;
+          box.classList.add('is-hit');
+          setTimeout(() => sfx('lost'), 330);
+          setTimeout(() => box.classList.remove('is-hit'), 1500);
+        }
       }
 
       function profileRoomGameStart(guest, relation) {
@@ -9434,6 +9520,8 @@
         relation.note = 'Дуэль в триста началась.';
         const box = $('profileRoomGame');
         box.hidden = false;
+        box.classList.remove('is-hit');
+        $('profileRoomStage').classList.remove('is-kick', 'is-bam', 'is-land');
         $('profileRoomGameText').textContent = intro;
         $('profileRoomGameAims').hidden = false;
         const actions = $('profileRoomGameActions');
@@ -9480,7 +9568,7 @@
           relation.line = text;
           relation.note = 'Вы выиграли в триста.';
           profileSave();
-          sfx('goal');
+          profileRoomGameAnimate('win');
         } else if (myPts < herPts) {
           text += (data.kick || '') + ' ' + PROFILE_ROOM_GAME_GENERIC.question;
           relation.line = text;
@@ -9490,7 +9578,7 @@
           actions.querySelector('[data-game-take]').hidden = false;
           actions.querySelector('[data-game-otkup]').hidden = relation.roomActs.otkup === clubState().night;
           profileSave();
-          sfx('lost');
+          profileRoomGameAnimate('lose');
         } else {
           text += PROFILE_ROOM_GAME_GENERIC.tie;
           relation.line = text;
