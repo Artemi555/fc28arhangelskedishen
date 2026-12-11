@@ -11224,9 +11224,25 @@
               // Партнёр обязан определиться быстро: долгое ведение
               // превращает эпизод в затяжной, поэтому есть предел.
               const mustResolve = mate.holdTime > 1.15;
+              // Распасовка: второй партнёр открыт и линия чиста — отдаём
+              // ему и сразу уходим вперёд, а не ждём мяч на месте.
+              const other = teammates.find(m => m !== mate);
+              let mateLane = false, mateOpen = false;
+              if (other && !other.frozen) {
+                const gap = Math.min(...defenders.map(d => d.tackleState === 'recover' ? 999 :
+                  segmentInfo(d.x, d.y, mate.x, mate.y, other.x, other.y).d));
+                mateLane = gap > 30 + level.adapt * 12 &&
+                  segmentInfo(keeper.x, keeper.y, mate.x, mate.y, other.x, other.y).d > 26;
+                mateOpen = Math.min(...defenders.map(d => dist(d, other))) > 56;
+              }
+              const matePassReady = !!other && !other.frozen && mate.cooldown <= 0 && mateLane && mateOpen;
               if ((mate.x > 930 && laneClear && keeperClear && angleOk) ||
                   (keeperOut && mate.x > 884 && laneClear && angleOk) || timeLeft < 2.2) {
                 releaseShot(mate, .7);
+              } else if (matePassReady && (pressure >= 100 || other.x > mate.x + 40 || !heroLane)) {
+                passBall(mate, other);
+                mate.targetX = clamp(mate.x + 96, mate.x, 1030);
+                mate.targetY = clamp(360 + (mate.y < 360 ? -1 : 1) * 64, 210, 510);
               } else if (mate.cooldown <= 0 && heroLane && (hero.x > mate.x - 320 || pressure < 95)) {
                 passBall(mate, hero);
               } else if (mustResolve) {
@@ -11250,6 +11266,12 @@
                   // Идеала не будет: бьём по воротам. Отдать мяч в закрытую
                   // линию хуже любого удара.
                   releaseShot(mate, .62);
+                } else if (matePassReady) {
+                  // Свободный партнёр открыт — выходим из замкнутого
+                  // положения распасовкой, а не затяжным ведением.
+                  passBall(mate, other);
+                  mate.targetX = clamp(mate.x + 96, mate.x, 1030);
+                  mate.targetY = clamp(360 + (mate.y < 360 ? -1 : 1) * 64, 210, 510);
                 } else if (mate.cooldown <= 0 && heroLane) {
                   passBall(mate, hero);
                 } else {
@@ -11267,15 +11289,23 @@
             let ty = mate.targetY + wave;
             // В финальной трети партнёры не стоят на своих местах:
             // один врывается на дальнюю штангу, второй ждёт откат назад.
-            if (ball.owner === hero && hero.x > 820) {
-              const farSide = hero.y < 360 ? 1 : -1;
-              if (i === 0) {
+            // Рывки идут и за партнёром с мячом — только так распасовка
+            // доходит до створа, а не замыкается в центре поля.
+            const carrier = ball.owner;
+            const ourCarry = carrier && (carrier === hero || teammates.indexOf(carrier) >= 0)
+              ? carrier : null;
+            if (ourCarry && ourCarry.x > 820) {
+              const farSide = ourCarry.y < 360 ? 1 : -1;
+              // С мячом у партнёра свободный игрок врывается в коридор
+              // к дальней штанге; с мячом у героя роли прежние: первый
+              // на штангу, второй — на откат.
+              if (ourCarry !== hero || i === 0) {
                 // Дальняя штанга, но строго в коридоре створа: из-за
                 // линии ворот забить нельзя, а туда партнёр и убегал.
-                tx = clamp(hero.x + 86, 930, 1022);
+                tx = clamp(ourCarry.x + 86, 930, 1022);
                 ty = clamp(360 + farSide * 88 + wave * .3, GOAL.top + 10, GOAL.bottom - 10);
               } else {
-                tx = clamp(hero.x - 36, 860, 1010);
+                tx = clamp(ourCarry.x - 36, 860, 1010);
                 ty = clamp(360 - farSide * 58 + wave * .4, 258, 462);
               }
               // Не лезем вратарю в руки: отходим от него вдоль поля,
