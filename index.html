@@ -2021,6 +2021,14 @@
     .squad-slot-select { width:100%; min-width:0; padding:7px 22px 7px 8px; border:1px solid rgba(116,131,154,.42); border-radius:0; color:var(--ink); background:#111923; font:600 10px/1.25 var(--ui); }
     .squad-slot-select:disabled { opacity:.72; }
     .squad-slot-fixed { justify-self:stretch; padding:7px 8px; border:1px solid rgba(204,255,51,.34); color:var(--acid); background:rgba(204,255,51,.045); font:700 8px/1.25 var(--display); letter-spacing:.08em; text-align:center; }
+    .squad-slot-control { display:grid; gap:4px; min-width:0; }
+    .squad-slot-train { display:flex; align-items:center; gap:6px; min-width:0; }
+    .squad-slot-level { flex:0 0 auto; color:#78889c; font:700 7px/1.2 var(--display); letter-spacing:.07em; white-space:nowrap; }
+    .squad-slot-level b { color:var(--acid); font-size:9px; }
+    .squad-train { flex:1 1 auto; min-width:0; padding:5px 6px; border:1px solid rgba(204,255,51,.4); color:var(--acid); background:rgba(204,255,51,.06); font:700 8px/1.2 var(--display); letter-spacing:.04em; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .squad-train:hover:not(:disabled) { background:rgba(204,255,51,.14); border-color:var(--acid); }
+    .squad-train:disabled { border-color:rgba(116,131,154,.22); color:#718095; background:rgba(255,255,255,.02); cursor:not-allowed; }
+    .squad-slot-train-max { color:#78889c; font:700 8px/1.2 var(--display); letter-spacing:.06em; }
     .squad-candidates { display:grid; flex:1 1 0; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; min-height:0; overflow:auto; padding-right:3px; scrollbar-color:#3e5062 #101720; scrollbar-width:thin; }
     .squad-candidate { display:flex; flex-direction:column; align-items:flex-start; min-width:0; gap:4px; padding:8px; border:1px solid rgba(116,131,154,.25); background:rgba(255,255,255,.02); }
     .squad-candidate.has-portrait { display:grid; grid-template-columns:54px minmax(0,1fr); grid-template-rows:repeat(6,auto); align-content:start; gap:4px 7px; }
@@ -4444,7 +4452,7 @@
     #screenRoot .screen-overlay select {
       min-height: 44px;
     }
-    #screenRoot .screen-overlay :is(.np-control-button,.city-map-pin,.city-map-footer .ghost,.preseason-close,.squad-buy,.squad-slot-select,.casino-exit,.casino-sound-toggle,.casino-back-lobby,.casino-tabs button,.casino-bets button,.casino-actions button,.gym-back-button,.gym-upgrade,.club-social-btn,.profile-room-close) {
+    #screenRoot .screen-overlay :is(.np-control-button,.city-map-pin,.city-map-footer .ghost,.preseason-close,.squad-buy,.squad-train,.squad-slot-select,.casino-exit,.casino-sound-toggle,.casino-back-lobby,.casino-tabs button,.casino-bets button,.casino-actions button,.gym-back-button,.gym-upgrade,.club-social-btn,.profile-room-close) {
       font-size: max(12px, .82em) !important;
       line-height: 1.25;
     }
@@ -5611,7 +5619,7 @@
       const TRAINING_REVISION = 2;
       const profile = { player: 'Игрок', team: 'Краб Тим', venue: 'sulfat', season: 28, trophies: {}, awards: [], divs: null,
         money: 15000, ledger: [], earningsHistory: [], squadLineup: null, squadOwned: [], squadReadySeason: 0,
-        squadPendingLineup: [], squadPendingSeason: 0, club: null, careerStats: null, seasonStats: null, abilities: [],
+        squadPendingLineup: [], squadPendingSeason: 0, squadLevels: {}, club: null, careerStats: null, seasonStats: null, abilities: [],
         trainingRevision: TRAINING_REVISION, skills: { speed: 0, stamina: 0, shot: 0, pass: 0 } };
       const TRAINING_SKILLS = [
         { key: 'speed', name: 'Скорость', desc: 'Ускоряет управляемого игрока; III уровень позволяет купить финт.', perk: 'Взрывной шаг', perkDesc: 'На III уровне ещё +7 п.п. к скорости игрока.' },
@@ -5745,16 +5753,18 @@
       // Небольшие выплаты за каждый сыгранный матч ЛДФК; без сухого бонуса и сезонного приза.
       const LDFK_PAY = { appear: 500, win: 250, goal: 100 };
       // Премия за пройденный круг кубка: от отбора до финала.
-      const CUP_PRIZE = [4000, 8000, 14000, 25000, 45000, 90000];
+      const CUP_PRIZE = [8000, 16000, 28000, 50000, 90000, 180000];
       // Призовые за первое место в кубковых списках бомбардиров и ассистентов.
-      const CUP_CHART_PRIZE = { scorer: 25000, assistant: 18000 };
-      // Сезонные призовые и бонус за повышение снижены примерно вдвое.
+      const CUP_CHART_PRIZE = { scorer: 50000, assistant: 36000 };
+      // Сезонные призовые и бонус за повышение — удвоены.
       const SEASON_PRIZE = {
-        1: [80000, 45000, 27500],
-        2: [45000, 27500, 15000],
-        3: [27500, 15000, 8000]
+        1: [160000, 90000, 55000],
+        2: [90000, 55000, 30000],
+        3: [55000, 30000, 16000]
       };
-      const PROMO_BONUS = { 2: 35000, 3: 22500 };
+      const PROMO_BONUS = { 2: 70000, 3: 45000 };
+      // Чемпионство в ЛДФК — отдельный приз к «Золотой кастрюле».
+      const LDFK_CHAMPION_PRIZE = 75000;
 
       function moneyFormat(v) {
         const sign = v < 0 ? '−' : '';
@@ -5910,6 +5920,7 @@
           if (p && Number.isFinite(p.squadReadySeason)) profile.squadReadySeason = clamp(Math.round(p.squadReadySeason), 0, 999);
           if (p && Array.isArray(p.squadPendingLineup)) profile.squadPendingLineup = p.squadPendingLineup.slice(0, SQUAD_SIZE);
           if (p && Number.isFinite(p.squadPendingSeason)) profile.squadPendingSeason = clamp(Math.round(p.squadPendingSeason), 0, 999);
+          if (p && p.squadLevels && typeof p.squadLevels === 'object') profile.squadLevels = squadLevelsNormalize(p.squadLevels);
           if (p && p.club && typeof p.club === 'object') profile.club = clubNormalize(p.club);
           if (p && p.careerStats && typeof p.careerStats === 'object') profile.careerStats = careerStatsNormalize(p.careerStats);
           if (p && p.seasonStats && typeof p.seasonStats === 'object') profile.seasonStats = careerStatsNormalize(p.seasonStats);
@@ -8764,6 +8775,54 @@
         if (player.perkShootoutReach > 1) perks.push('В серии пенальти: вратарь +' + Math.round((player.perkShootoutReach - 1) * 100) + '% досягаемости');
         return perks.length ? perks.join(' · ') : 'Без особого перка';
       };
+      // Тренировка партнёров: их «фишки» на поле. Уровень0–5 хранится по ключу
+      // игрока; каждый уровень даёт +1 к рейтингу и +2% к числовым перкам.
+      const SQUAD_TRAIN_COSTS = [10000, 15000, 22000, 32000, 45000];
+      const SQUAD_TRAIN_PER_LEVEL = .02;
+      const SQUAD_TRAIN_BASE = Object.fromEntries(SQUAD_CATALOG.map(player => [player.key, {
+        rating: player.rating, perkSpeed: player.perkSpeed, perkPass: player.perkPass,
+        perkShootoutReach: player.perkShootoutReach
+      }]));
+      function squadLevelsNormalize(value) {
+        const out = {};
+        if (!value || typeof value !== 'object') return out;
+        for (const player of SQUAD_CATALOG) {
+          if (player.key === 'hero') continue;
+          const raw = value[player.key];
+          if (Number.isFinite(raw)) out[player.key] = clamp(Math.round(raw), 0, 5);
+        }
+        return out;
+      }
+      function squadTrainingLevel(key) {
+        const levels = profile.squadLevels && typeof profile.squadLevels === 'object' ? profile.squadLevels : {};
+        const raw = Number.isFinite(levels[key]) ? Math.round(levels[key]) : 0;
+        return clamp(raw, 0, 5);
+      }
+      function squadTrainingApply() {
+        for (const player of SQUAD_CATALOG) {
+          if (player.key === 'hero') continue;
+          const base = SQUAD_TRAIN_BASE[player.key];
+          if (!base) continue;
+          const level = squadTrainingLevel(player.key);
+          if (Number.isFinite(base.rating)) player.rating = base.rating + level;
+          if (base.perkSpeed > 1) player.perkSpeed = base.perkSpeed * (1 + SQUAD_TRAIN_PER_LEVEL * level);
+          if (base.perkPass > 1) player.perkPass = base.perkPass * (1 + SQUAD_TRAIN_PER_LEVEL * level);
+          if (base.perkShootoutReach > 1) player.perkShootoutReach = base.perkShootoutReach * (1 + SQUAD_TRAIN_PER_LEVEL * level);
+        }
+        syncOurRating();
+      }
+      function squadTrainControl(player) {
+        if (!player || player.key === 'hero' || !squadOwns(player.key)) return '';
+        const level = squadTrainingLevel(player.key);
+        const levelLabel = '<span class="squad-slot-level">ТРЕНИРОВКА · УР. <b>' + level + '</b>/5</span>';
+        if (level >= 5) return '<div class="squad-slot-train">' + levelLabel + '<span class="squad-slot-train-max">Максимум</span></div>';
+        const cost = SQUAD_TRAIN_COSTS[level];
+        const enough = profile.money >= cost;
+        const label = enough ? 'Прокачать · ' + moneyFormat(cost) : 'Не хватает · ' + moneyFormat(cost - profile.money);
+        return '<div class="squad-slot-train">' + levelLabel +
+          '<button class="squad-train" type="button" data-squad-train="' + squadEscape(player.key) + '"' +
+          (enough ? '' : ' disabled') + '>' + squadEscape(label) + '</button></div>';
+      }
       const squadValidKeys = keys => Array.isArray(keys) && keys.length === SQUAD_SIZE && keys[0] === 'hero' &&
         keys.every(key => !!SQUAD_BY_KEY[key]) && new Set(keys).size === SQUAD_SIZE;
       const squadOwns = key => {
@@ -8880,8 +8939,10 @@
           const role = index === 0 ? 'ИГРОК ПРОФИЛЯ · ОБЯЗАТЕЛЬНЫЙ СЛОТ' : (selectedPlayer && selectedPlayer.source || 'ПАРТНЁР');
           const control = index === 0
             ? '<span class="squad-slot-fixed" aria-label="Игрок профиля входит в состав обязательно">ЗАКРЕПЛЁН</span>'
-            : '<select class="squad-slot-select" data-squad-slot="' + index + '" aria-label="Партнёр · место ' +
-              (index + 1) + '"' + (canEdit ? '' : ' disabled') + '>' + options + '</select>';
+            : '<div class="squad-slot-control">' +
+              '<select class="squad-slot-select" data-squad-slot="' + index + '" aria-label="Партнёр · место ' +
+              (index + 1) + '"' + (canEdit ? '' : ' disabled') + '>' + options + '</select>' +
+              squadTrainControl(selectedPlayer) + '</div>';
           return '<div class="preseason-player-row squad-slot' + (index === 0 ? ' is-controlled' : '') + '">' +
             '<span class="preseason-player-number">' + String(index + 1).padStart(2, '0') + '</span>' + portrait +
             '<span class="preseason-player-copy"><b>' + squadEscape(playerName) + '</b><small>' + squadEscape(role) + '</small></span>' +
@@ -8952,7 +9013,7 @@
         squadRenderSlots(editable);
         squadRenderCandidates(editable);
         $('squadMessage').textContent = squadMessage;
-        $('squadFootnote').textContent = 'Рейтинг и клубные перки указаны на карточках: скорость, пас и завершение работают в матчах; перк Димона — в серии пенальти. Твой игрок остаётся в первом слоте.';
+        $('squadFootnote').textContent = 'Рейтинг и клубные перки указаны на карточках: скорость, пас и завершение работают в матчах; перк Димона — в серии пенальти. Твой игрок остаётся в первом слоте. Партнёров можно прокачивать кнопкой в строке состава — в любое время, не только в межсезонье.';
         const valid = squadValidKeys(squadDraft) && squadDraft.every(key => squadCanUse(SQUAD_BY_KEY[key]));
         const confirm = $('squadConfirm');
         confirm.disabled = !editable || !valid;
@@ -9023,6 +9084,37 @@
         profile.squadOwned = Array.from(new Set((profile.squadOwned || []).concat(key)));
         profileSave();
         squadMessage = player.name + ' куплен. Выбери его вместо партнёра и утверди пятёрку — он будет играть и в матчах, и в тренировках.';
+        squadRender();
+      }
+
+      function squadTrain(key) {
+        const player = SQUAD_BY_KEY[key];
+        if (!player || player.key === 'hero' || !squadOwns(key)) return;
+        const level = squadTrainingLevel(key);
+        if (level >= 5) {
+          squadMessage = player.name + ' — максимум тренировок.';
+          squadRender();
+          return;
+        }
+        const cost = SQUAD_TRAIN_COSTS[level];
+        if (profile.money < cost) {
+          squadMessage = 'Не хватает ' + moneyFormat(cost - profile.money) + ' на тренировку ' + player.name + '.';
+          squadRender();
+          return;
+        }
+        if (!moneySpend(cost, 'Зал · тренировка · ' + player.name)) {
+          squadMessage = 'Не удалось оплатить тренировку.';
+          squadRender();
+          return;
+        }
+        if (!profile.squadLevels || typeof profile.squadLevels !== 'object') profile.squadLevels = {};
+        profile.squadLevels[key] = level + 1;
+        profileSave();
+        squadTrainingApply();
+        const base = SQUAD_TRAIN_BASE[key] || {};
+        const perksGrew = base.perkSpeed > 1 || base.perkPass > 1 || base.perkShootoutReach > 1;
+        squadMessage = player.name + ': уровень ' + (level + 1) + ' · +1 рейтинг' +
+          (perksGrew ? ', перки усилены (+2% за уровень)' : '') + '.';
         squadRender();
       }
 
@@ -9208,7 +9300,7 @@
           '<p class="profile-contract-intro">За места ниже третьего выплачивается 40% от премии за 3-е место. Призовые начисляются один раз по итогам сезона; повышение оплачивается дополнительно за 1-е или 2-е место в Д3/Д2.</p>' +
           '<h3 class="profile-contract-subhead">Кубок Севера · бонус за победу в раунде</h3>' +
           '<div class="profile-contract-cup">' + cupRows + '</div>' +
-          '<p class="profile-contract-note"><b>ЛДФК:</b> 500 ₽ за сыгранный матч + 250 ₽ за победу + 100 ₽ за каждый гол команды. Ничья в группе даёт ставку и оплату голов; победа по пенальти в плей-офф считается победой. Отдельного сухого бонуса и сезонного приза нет. Товарищеские матчи не оплачиваются.</p>' +
+          '<p class="profile-contract-note"><b>ЛДФК:</b> 500 ₽ за сыгранный матч + 250 ₽ за победу + 100 ₽ за каждый гол команды; чемпионство — ещё ' + moneyFormat(LDFK_CHAMPION_PRIZE) + ' к «Золотой кастрюле». Ничья в группе даёт ставку и оплату голов; победа по пенальти в плей-офф считается победой. Товарищеские матчи не оплачиваются.</p>' +
           '<p class="profile-contract-total">Уже начислено за сезон ' + profile.season + ': выплаты за лигу, Кубок Севера и ЛДФК — <b>' + moneyFormat(seasonIncome.matches) + '</b>; призовые лиги — <b>' + moneyFormat(seasonIncome.prizes) + '</b>; всего — <b>' + moneyFormat(seasonIncome.total) + '</b>.</p>';
       }
 
@@ -17105,6 +17197,7 @@ function updateHUD() {
         if (champion === 0) {
           keys.push('ldfk-cup');
           meta['ldfk-cup'] = 'Чемпион ЛДФК, сезон ' + ldfk.season + '.';
+          moneyAdd(LDFK_CHAMPION_PRIZE, 'ЛДФК · Золотая кастрюля');
         }
         if (ldfk.mvp && ldfk.mvp.t === 0 && ldfk.mvp.name === squadControlledName()) {
           keys.push('ldfk-bottle');
@@ -18684,6 +18777,7 @@ function updateHUD() {
       syncMenu();
       profileLoad();
       squadInitialize();
+      squadTrainingApply();
       migrateUnstartedD2CareerToD3();
       penLoadMemory();
       newspaperLoad();
@@ -18735,6 +18829,10 @@ function updateHUD() {
       $('preseasonButton').addEventListener('click', preseasonOpen);
       $('preseasonClose').addEventListener('click', preseasonClose);
        $('squadSlots').addEventListener('change', squadSlotChange);
+       $('squadSlots').addEventListener('click', e => {
+         const train = e.target.closest('[data-squad-train]');
+         if (train && !train.disabled) squadTrain(train.dataset.squadTrain);
+       });
        $('squadCandidates').addEventListener('click', e => {
          const buy = e.target.closest('[data-squad-buy]');
          if (buy && !buy.disabled) squadBuy(buy.dataset.squadBuy);
