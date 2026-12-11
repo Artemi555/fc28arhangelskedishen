@@ -16934,9 +16934,6 @@ function updateHUD() {
         else if (hasPersonal) { push('personal-awards', 'Личные награды', 'Личные трофеи сезона — твои.'); personalShown = true; }
         else push('no-trophies', 'Сезон без трофеев', (place ? place + '-е место. ' : '') + 'Витрина ждёт следующего сезона.');
         if (hasPersonal && !personalShown) push('personal-awards', 'Личные награды', 'Личные трофеи сезона — твои.');
-        const st = leagueStanding();
-        const champ = st.length ? String(LEAGUE_TEAMS[st[0].i].name) : '';
-        if (place !== 1 && /Барса/i.test(champ)) push('barca-win-krab-10', '«Барса» берёт сезон', '«Барса» чемпион — «Краб» не сдался.');
         if (cup && cup.winner === 0) push('north-cup', 'Кубок Севера', 'Кубок Севера — дома.');
         if (place <= 3 || awards.length) push('afterparty-21', 'Афтепати', 'Сезон закрыт — команда празднует.');
         return arts;
