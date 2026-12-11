@@ -18585,6 +18585,7 @@ function updateHUD() {
           }
         }
         careerRecordMatch(m);
+        profileRoomActsRefresh();
         if (!m.paid && (m.league || m.ldfk || (m.cup && m.us !== m.them))) {
           m.paid = true;
           const pay = matchPayout(m);
@@ -19103,6 +19104,20 @@ function updateHUD() {
       }
       $('musicButton').addEventListener('click', () => { musicToggle(); musicButtonSync(); });
       // Звук просыпается от первого касания страницы — так требует браузер.
+      document.addEventListener('pointerdown', initAudio, { once: true });
+      document.addEventListener('keydown', initAudio, { once: true });
+      $('soundButton').addEventListener('click', soundToggle);
+      $('casinoSoundButton').addEventListener('click', soundToggle);
+      soundButtonSync();
+
+      reset();
+      if (psNews.pending.length) newspaperPresentPending('menu');
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
+тся от первого касания страницы — так требует браузер.
       document.addEventListener('pointerdown', initAudio, { once: true });
       document.addEventListener('keydown', initAudio, { once: true });
       $('soundButton').addEventListener('click', soundToggle);
