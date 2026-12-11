@@ -1142,6 +1142,22 @@
     .profile-room-act-result { margin: 8px 0 0; padding-left: 8px; border-left: 2px solid rgba(255,133,199,.6); color: var(--ink); }
     .profile-room-act-art { display: block; width: 100%; height: clamp(140px, 30cqh, 260px); object-fit: contain; object-position: center; background: #0a0d13; border: 1px solid rgba(255,133,199,.4); margin-top: 8px; }
     .profile-room-act-art[hidden] { display: none; }
+    .profile-room-game { display: grid; gap: clamp(6px, 1.2cqh, 9px); margin-top: clamp(8px, 1.5cqh, 12px); padding: clamp(8px, 1.5cqh, 12px); border: 1px solid rgba(255,133,199,.4); background: linear-gradient(160deg, rgba(255,133,199,.08), rgba(255,255,255,.015)); }
+    .profile-room-game[hidden] { display: none; }
+    .profile-room-game-text { margin: 0; color: var(--ink); font-size: clamp(10px, 1.6cqh, 12px); line-height: 1.55; }
+    .profile-room-game-aims { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(5px, 1cqh, 7px); }
+    .profile-room-game-aims[hidden] { display: none; }
+    .profile-room-game-aim { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: clamp(7px, 1.3cqh, 10px) clamp(9px, 1.6cqh, 12px); border: 1px solid rgba(255,133,199,.4); background: linear-gradient(145deg, rgba(255,133,199,.07), rgba(255,255,255,.015)); color: var(--ink); font-family: var(--display); cursor: pointer; text-align: left; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+    .profile-room-game-aim:hover { border-color: rgba(255,133,199,.85); background: linear-gradient(145deg, rgba(255,133,199,.14), rgba(255,255,255,.03)); }
+    .profile-room-game-aim:active { transform: translateY(1px); }
+    .profile-room-game-aim b { font-size: clamp(10px, 1.6cqh, 12px); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .profile-room-game-aim span { color: var(--muted); font-size: clamp(8px, 1.25cqh, 10px); font-weight: 600; letter-spacing: .04em; }
+    .profile-room-game-aim em { color: #ffd166; font-style: normal; font-size: clamp(9px, 1.4cqh, 11px); font-weight: 700; }
+    .profile-room-game-actions { display: flex; flex-wrap: wrap; gap: clamp(5px, 1cqh, 7px); }
+    .profile-room-game-actions[hidden] { display: none; }
+    .profile-room-game-action { padding: clamp(6px, 1.1cqh, 9px) clamp(9px, 1.6cqh, 12px); border: 1px solid rgba(226,240,255,.35); background: rgba(255,255,255,.03); color: var(--ink); font-family: var(--display); font-size: clamp(9px, 1.45cqh, 11px); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: border-color .16s ease, background .16s ease; }
+    .profile-room-game-action:hover { border-color: rgba(255,133,199,.7); background: rgba(255,133,199,.1); }
+    .profile-room-game-action[hidden] { display: none; }
     .profile-contract-total { margin: 8px 0 0; padding: 7px 9px; border-left: 2px solid var(--acid); color: var(--ink-2); background: rgba(204,255,51,.045); }
     .profile-contract-subhead { margin: 10px 0 5px; color: var(--sky); font: 700 clamp(9px,1.5cqh,11px)/1.25 var(--display); letter-spacing: .12em; text-transform: uppercase; }
     .profile-contract-table-wrap { width: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3e5062 #101720; }
@@ -5196,6 +5212,19 @@
                 <button class="profile-room-act" type="button" data-room-act="kiss"><b>Поцеловать</b><span data-act-hint="kiss">нежно</span></button>
                 <button class="profile-room-act is-night" type="button" data-room-act="night"><b>Провести ночь</b><span data-act-hint="night">останется до утра</span></button>
               </div>
+              <div class="profile-room-game" id="profileRoomGame" hidden>
+                <p class="profile-contract-note profile-room-game-text" id="profileRoomGameText"></p>
+                <div class="profile-room-game-aims" id="profileRoomGameAims" hidden>
+                  <button class="profile-room-game-aim" type="button" data-game-aim="goal"><b>В гол</b><span>легко</span><em>10 очков</em></button>
+                  <button class="profile-room-game-aim" type="button" data-game-aim="bar"><b>В штангу</b><span>средне</span><em>50 очков</em></button>
+                  <button class="profile-room-game-aim" type="button" data-game-aim="post"><b>В перекладину</b><span>сложно</span><em>100 очков</em></button>
+                  <button class="profile-room-game-aim" type="button" data-game-aim="cross"><b>В крестовину</b><span>легенда двора</span><em>300 очков</em></button>
+                </div>
+                <div class="profile-room-game-actions" id="profileRoomGameActions" hidden>
+                  <button class="profile-room-game-action" type="button" data-game-take>Принять удар</button>
+                  <button class="profile-room-game-action" type="button" data-game-otkup hidden>Откупиться</button>
+                </div>
+              </div>
               <img class="profile-room-act-art" id="profileRoomActArt" alt="" hidden />
               <p class="profile-contract-note profile-room-act-result" id="profileRoomActResult" hidden></p>
             </section>
@@ -6455,7 +6484,7 @@
           lastContactNight: currentNight, dateStage: 0, datePending: false, lastDateNight: -1,
           milestones: { interest: false, trustSignal: false, pleasant: false, trust: false, mutual: false, relationship: false },
           lastMutualPromptNight: -1, lastRomancePromptNight: -1, kissed: false,
-          roomActs: { night: -1, kiss: -1, game300: -1 },
+          roomActs: { night: -1, kiss: -1, game300: -1, otkup: -1 },
           spentOn: 0, elinaLuxuryGiftGiven: false,
           needsApology: false, lastApologyNight: -1
         };
@@ -6505,8 +6534,9 @@
         out.roomActs = value.roomActs && typeof value.roomActs === 'object' ? {
           night: Number.isFinite(value.roomActs.night) ? Math.round(value.roomActs.night) : -1,
           kiss: Number.isFinite(value.roomActs.kiss) ? Math.round(value.roomActs.kiss) : -1,
-          game300: Number.isFinite(value.roomActs.game300) ? Math.round(value.roomActs.game300) : -1
-        } : { night: -1, kiss: -1, game300: -1 };
+          game300: Number.isFinite(value.roomActs.game300) ? Math.round(value.roomActs.game300) : -1,
+          otkup: Number.isFinite(value.roomActs.otkup) ? Math.round(value.roomActs.otkup) : -1
+        } : { night: -1, kiss: -1, game300: -1, otkup: -1 };
         out.needsApology = !!value.needsApology;
         out.lastApologyNight = Number.isFinite(value.lastApologyNight) ? Math.max(-1, Math.round(value.lastApologyNight)) : -1;
         const giftById = new Map(CLUB_GIFTS.map(gift => [gift.id, gift]));
@@ -9233,57 +9263,271 @@
         night: 'останется до утра'
       };
       const PROFILE_ROOM_ACT_NOTES = {
-        game300: 'Вы сыграли в триста — вечер удался.',
         kiss: 'Поцелуй в комнате игрока.',
         night: 'Вы провели ночь вместе.'
       };
       const PROFILE_ROOM_ACT_TEXTS = {
         raya: {
-          game300: 'Рая берёт вопрос первым: «Правда: ты вообще понимаешь офсайд?» — и хохочёт, когда ты врёшь.',
           kiss: 'Рая не отводит взгляд: «Ну наконец-то». Целуется уверенно и тут же ловит себя: «Так, где мы остановились?»',
           night: '«Не убегай утром», — Рая гасит свет. Утро: она уже включила матч и протягивает тебе кофе.'
         },
         vlada: {
-          game300: 'Влада отвечает на вопрос без парадоксов: «Правда». И требует того же от тебя: «Не ври тренеру».',
           kiss: 'Влада принимает поцелуй спокойно: «Вот это правильно». Потом: «Спокойной ночи. Завтра не проспи».',
           night: '«Ты остаёшься», — это не вопрос. Утро: зарядка на двоих, она не даёт тебе проспать.'
         },
         lina: {
-          game300: 'Лина играет жарко: «Правда или действие? — Правда!.. А теперь твоя очередь» — и не даёт отвертеться.',
           kiss: 'Лина целуется так, будто ставит точку в песне: «Вот так — без микрофона».',
           night: '«Не спеши уходить», — Лина гасит свет под свой же припев. Утро: она напевает что-то на кухне.'
         },
         nika: {
-          game300: 'Ника тянет самый дерзкий вопрос и смеётся раньше ответа: «Отвечай, Диджей слушает».',
           kiss: 'Ника ловит поцелуй на бегу: «А вот это — мой любимый трек вечера».',
           night: 'Ника ставит винил на минимум: «Тише... теперь только мы». Утро: пластинка докрутилась сама.'
         },
         elina: {
-          game300: 'Элина играет с азартом дамы: «Правда?.. Как интересно» — и запоминает каждый твой ответ.',
           kiss: 'Элина сначала смотрит в глаза, потом целуется — и уже не отпускает: «Вот так».',
           night: 'Бокал вина, приглушённый свет. «Останься». Утро: завтрак подан — она встала раньше.'
         },
         kira: {
-          game300: '«Игра в триста?» — «Только без глупостей». Через пять минут она краснеет и требует продолжать.',
           kiss: 'Кира целуется без графика и без спешки — пиджак давно забыт где-то на стуле.',
           night: 'Кира просто отключает телефон. «Сегодня я только твоя». Утро: она снова собрана — но улыбается иначе.'
         },
         mika: {
-          game300: 'Мика играет честно до неловкости: «Правда... я боюсь пауков». Теперь твоя очередь!',
           kiss: 'Мика краснеет, но не отстраняется: «Можно ещё раз?»',
           night: '«Только не говори маме», — шепчет Мика, выключая свет. Утро: она спит у тебя на плече.'
         },
         valentina: {
-          game300: 'Валентина берёт свой вопрос с усмешкой: «Правда? Я всегда всё знаю. Теперь — ты».',
           kiss: 'Валентина целуется так, будто ей нравится брать инициативу: «Вот теперь правильно».',
           night: 'Вино допито, свет приглушён. «Не спеши уходить». Утро: кофе готов, как будто так и было всегда.'
         }
       };
       const PROFILE_ROOM_ACT_GENERIC = {
-        game300: 'Вы играете в «триста»: она честно отвечает на вопрос и хохочёт над твоим ответом.',
         kiss: 'Она принимает поцелуй и улыбается: «Это было хорошо».',
         night: 'Вы провели ночь вместе. Утро получилось тихим и тёплым.'
       };
+
+      // Мини-игра «триста»: классический дворовый футбол. Один удар у каждого,
+      // больше очков — победа; проигравший идёт в ворота (спрайт наказания).
+      // Статы не меняются: только реплика, память и арт, как у остальных актов.
+      const PROFILE_ROOM_GAME_AIMS = {
+        goal: { label: 'в гол', points: 10, chance: .55 },
+        bar: { label: 'в штангу', points: 50, chance: .3 },
+        post: { label: 'в перекладину', points: 100, chance: .15 },
+        cross: { label: 'в крестовину', points: 300, chance: .07 }
+      };
+      const PROFILE_ROOM_GAME_GIRLS = {
+        raya: {
+          aim: 'goal',
+          intro: 'Рая выкатывает мяч на точку: «Один удар — и кто-то идёт в ворота. Держись, болельщик!»',
+          kick: 'Рая бьёт как на трибуне — от души, в дальний угол. «Вот это футбол!»',
+          win: {
+            easy: 'Рая пригибается: «Это была... разминка!»',
+            normal: 'Рая подпрыгивает: «Ну ты бьёшь! Считай, я тебе верну!»',
+            strong: 'Рая вскакивает, смеясь: «Совесть у тебя лёгкая!.. А мне нравится»'
+          },
+          otkup: 'Рая ловит бутылку: «Откуп принят. Но в следующий раз — без пощады!»'
+        },
+        vlada: {
+          aim: 'bar',
+          intro: 'Влада ставит мяч на точку: «Тренер играет всерьёз. Покажи, чему научился».',
+          kick: 'Влада бьёт низом, в угол — по-тренерски. «Техника решает», — и техника решает.',
+          win: {
+            easy: 'Влада кивает: «Нормальная подача. Для новичка».',
+            normal: 'Влада хватается за спину: «Тренерский урон принят! Сильнее не надо!»',
+            strong: 'Влада орёт: «ЭТО тренировочный метод?! Записываю в программу!»'
+          },
+          otkup: 'Влада вздыхает: «Дисциплина дороже... но бутылку я забираю».'
+        },
+        lina: {
+          aim: 'goal',
+          intro: 'Лина разминает ногу под внутренний бит: «Ставим дуэль? Я пою — ты бьёшь!»',
+          kick: 'Лина бьёт резко, под свой же ритм. Мяч летит точно: «Это был рифф!»',
+          win: {
+            easy: 'Лина отмахивается: «Так... в ритм... ещё разок!»',
+            normal: 'Лина вскрикивает: «Ах!.. Это было в такт!»',
+            strong: 'Лина смеётся сквозь слёзы: «Постой... ещё... нет, хватит!»'
+          },
+          otkup: 'Лина хохочет: «Купил жизнь! Ну, пой — я засчитаю».'
+        },
+        nika: {
+          aim: 'cross',
+          intro: 'Ника катит мяч тебе носком: «Триста. Проигравший — в ворота. Я уже слышу звук мяча».',
+          kick: 'Ника бьёт не глядя — и точно. «Ты проиграл. Дальше — ворота».',
+          win: {
+            easy: 'Ника даже не дёрнулась: «Слабо. Мимо души».',
+            normal: 'Ника фыркает: «Неплохо... для смертного».',
+            strong: 'Ника прижимается к сетке: «Ладно! Ты победил — я слышала это ногами!»'
+          },
+          otkup: 'Ника нюхает бутылку: «Жадно... но прощаю».'
+        },
+        elina: {
+          aim: 'post',
+          intro: 'Элина улыбается поверх бокала: «Игра в триста? Какая... неожиданная ставка».',
+          kick: 'Элина бьёт с лёгкой усмешкой — точно и без лишнего движения. «Я предупредила».',
+          win: {
+            easy: 'Элина оглядывается: «Вежливо. Но маловато».',
+            normal: 'Элина краснеет: «Какая... грубая точка!»',
+            strong: 'Элина расставляет руки: «Я запомню это надолго. И тебя».'
+          },
+          otkup: 'Элина принимает бутылку: «Разумный выбор. Я их ценю».'
+        },
+        kira: {
+          aim: 'bar',
+          intro: 'Кира снимает пиджак: «Один удар, без глупостей. Я засчитаю».',
+          kick: 'Кира бьёт сухо и точно, как подписывает договор. «Пункт выполнен».',
+          win: {
+            easy: 'Кира поправляет волосы: «Контрольный удар принят».',
+            normal: 'Кира вздрагивает: «Вне графика!.. Но допустимо».',
+            strong: 'Кира закрывает лицо: «Это нарушение всех пунктов договора!»'
+          },
+          otkup: 'Кира проверяет этикетку: «Условия приемлемы. Сделка состоялась».'
+        },
+        mika: {
+          aim: 'goal',
+          intro: 'Мика рисует пальцем линию: «Я не умею... но буду честно стараться!»',
+          kick: 'Мика закрывает глаза и бьёт — попадает случайно. «Ой! Это было специально?.. Наверное!»',
+          win: {
+            easy: 'Мика тихо: «Ой... это было мягко, спасибо?»',
+            normal: 'Мика пищит: «А-а-а!.. Ну, я же стояла честно!»',
+            strong: 'Мика вскакивает: «Мне больно-смешно! Так нельзя!»'
+          },
+          otkup: 'Мика обнимает бутылку: «Ой, спасибо! Я почти не злилась».'
+        },
+        valentina: {
+          aim: 'post',
+          intro: 'Валентина обнимает мяч: «Значит, ты хочешь оказаться в воротах. Ну, как скажешь».',
+          kick: 'Валентина бьёт уверенно, с небрежной улыбкой. «Всё под контролем, милый».',
+          win: {
+            easy: 'Валентина не обернулась: «Слабовато, милый».',
+            normal: 'Валентина ахает: «Наглый удар. Мне нравится твоя наглость».',
+            strong: 'Валентина прижимается к сетке: «Ого! Теперь я точно знаю, на что ты способен».'
+          },
+          otkup: 'Валентина улыбается: «Дорогой откуп. Но ты отделался легко».'
+        }
+      };
+      const PROFILE_ROOM_GAME_GENERIC = {
+        intro: 'Один удар — и смотрим, кто в воротах.',
+        beat: {
+          easy: 'Она встаёт в ворота спиной. Бьёшь не в полную силу — по совести.',
+          normal: 'Она встаёт в ворота спиной. Бьёшь по-дворовому — как есть, так есть.',
+          strong: 'Она встаёт в ворота спиной. Совесть отключена — в полную силу.'
+        },
+        cross: 'КРЕСТОВИНА! Монстр! По правилам — двойной удар!',
+        win: 'Она вскакивает и стряхивает мяч: «Ну ты даёшь!»',
+        question: 'В ворота — ты. Она ставит мяч на точку: принимаешь удар или откупишься?',
+        take: 'Мяч прилетает тебе в пятую точку. «Двор не прощает!» — она хохочет.',
+        otkup: 'Откуп принят.',
+        tie: 'Два удара в пустоту — ничья. «Ворота свободны... на сегодня».'
+      };
+      let profileRoomGame = null;
+
+      function profileRoomGameClose() {
+        profileRoomGame = null;
+        const box = $('profileRoomGame');
+        if (box) box.hidden = true;
+      }
+
+      function profileRoomGameStart(guest, relation) {
+        profileRoomGame = { guest: guest, relation: relation };
+        const data = PROFILE_ROOM_GAME_GIRLS[guest.id];
+        const intro = (data && data.intro) || PROFILE_ROOM_GAME_GENERIC.intro;
+        relation.line = intro;
+        relation.note = 'Дуэль в триста началась.';
+        const box = $('profileRoomGame');
+        box.hidden = false;
+        $('profileRoomGameText').textContent = intro;
+        $('profileRoomGameAims').hidden = false;
+        const actions = $('profileRoomGameActions');
+        actions.hidden = true;
+        actions.querySelector('[data-game-otkup]').hidden = true;
+        const artBox = $('profileRoomActArt');
+        artBox.hidden = true;
+        artBox.removeAttribute('src');
+        const resultBox = $('profileRoomActResult');
+        resultBox.hidden = true;
+        resultBox.textContent = '';
+        profileSave();
+        sfx('pass');
+      }
+
+      function profileRoomGameAim(aimId) {
+        if (!profileRoomGame || !PROFILE_ROOM_GAME_AIMS[aimId]) return;
+        const guest = profileRoomGame.guest, relation = profileRoomGame.relation;
+        const data = PROFILE_ROOM_GAME_GIRLS[guest.id] || {};
+        const my = PROFILE_ROOM_GAME_AIMS[aimId];
+        const myHit = Math.random() < my.chance;
+        const myPts = myHit ? my.points : 0;
+        const herId = PROFILE_ROOM_GAME_AIMS[data.aim] ? data.aim : 'goal';
+        const her = PROFILE_ROOM_GAME_AIMS[herId];
+        const herHit = Math.random() < her.chance;
+        const herPts = herHit ? her.points : 0;
+        $('profileRoomGameAims').hidden = true;
+        let text = 'Ты бьёшь ' + my.label + ' — ' + (myHit ? 'попадаешь: +' + my.points + '.' : 'мимо.') +
+          ' ' + guest.name + ' бьёт ' + her.label + ' — ' + (herHit ? 'попадает: +' + her.points + '.' : 'мимо.') + ' ';
+        if (myPts > herPts) {
+          let force = Math.random() < .3 ? 'easy' : (Math.random() < .64 ? 'normal' : 'strong');
+          let special = '';
+          if (aimId === 'cross' && myHit) {
+            force = 'strong';
+            special = PROFILE_ROOM_GAME_GENERIC.cross + ' ';
+          }
+          const beat = PROFILE_ROOM_GAME_GENERIC.beat[force];
+          const reaction = (data.win && data.win[force]) || PROFILE_ROOM_GAME_GENERIC.win;
+          text += special + 'Ты выигрываешь дуэль! ' + beat + ' ' + reaction;
+          const artBox = $('profileRoomActArt');
+          artBox.src = ['assets', 'club-cutscenes', guest.id + '-punish.webp'].join('/');
+          artBox.alt = guest.name + ' · наказание';
+          artBox.hidden = false;
+          relation.line = text;
+          relation.note = 'Вы выиграли в триста.';
+          profileSave();
+          sfx('goal');
+        } else if (myPts < herPts) {
+          text += (data.kick || '') + ' ' + PROFILE_ROOM_GAME_GENERIC.question;
+          relation.line = text;
+          relation.note = 'Вы проиграли в триста.';
+          const actions = $('profileRoomGameActions');
+          actions.hidden = false;
+          actions.querySelector('[data-game-take]').hidden = false;
+          actions.querySelector('[data-game-otkup]').hidden = relation.roomActs.otkup === clubState().night;
+          profileSave();
+          sfx('lost');
+        } else {
+          text += PROFILE_ROOM_GAME_GENERIC.tie;
+          relation.line = text;
+          relation.note = 'Ничья в триста.';
+          profileSave();
+          sfx('pass');
+        }
+        $('profileRoomGameText').textContent = text;
+      }
+
+      function profileRoomGameTake() {
+        if (!profileRoomGame) return;
+        const relation = profileRoomGame.relation;
+        const text = ((relation.line || '') + ' ' + PROFILE_ROOM_GAME_GENERIC.take).trim();
+        relation.line = text;
+        relation.note = 'Принял удар в триста.';
+        $('profileRoomGameText').textContent = text;
+        $('profileRoomGameActions').hidden = true;
+        profileSave();
+        sfx('lost');
+      }
+
+      function profileRoomGameOtkup() {
+        if (!profileRoomGame) return;
+        const guest = profileRoomGame.guest, relation = profileRoomGame.relation;
+        if (!relation.roomActs) relation.roomActs = { night: -1, kiss: -1, game300: -1, otkup: -1 };
+        if (relation.roomActs.otkup === clubState().night) return;
+        relation.roomActs.otkup = clubState().night;
+        const data = PROFILE_ROOM_GAME_GIRLS[guest.id];
+        const text = ((relation.line || '') + ' ' + ((data && data.otkup) || PROFILE_ROOM_GAME_GENERIC.otkup)).trim();
+        relation.line = text;
+        relation.note = 'Откупился в триста.';
+        $('profileRoomGameText').textContent = text;
+        $('profileRoomGameActions').hidden = true;
+        profileSave();
+        sfx('pass');
+      }
 
       function profileRoomActState(kind) {
         const close = profileRoomRelationshipGuest();
@@ -9313,9 +9557,11 @@
         const state = profileRoomActState(kind);
         if (state.locked) { profileRoomActsRender(); return; }
         const guest = close.guest, relation = close.relation;
-        if (!relation.roomActs) relation.roomActs = { night: -1, kiss: -1, game300: -1 };
+        if (!relation.roomActs) relation.roomActs = { night: -1, kiss: -1, game300: -1, otkup: -1 };
         relation.roomActs[kind] = clubState().night;
         if (kind === 'kiss') relation.kissed = true;
+        if (kind === 'game300') { profileRoomGameStart(guest, relation); profileRoomActsRender(); return; }
+        profileRoomGameClose();
         const table = PROFILE_ROOM_ACT_TEXTS[guest.id] || PROFILE_ROOM_ACT_GENERIC;
         const text = table[kind] || PROFILE_ROOM_ACT_GENERIC[kind];
         relation.line = text;
@@ -9340,8 +9586,14 @@
       }
 
       document.addEventListener('click', event => {
-        const btn = event.target && event.target.closest ? event.target.closest('[data-room-act]') : null;
-        if (btn) profileRoomAct(btn.getAttribute('data-room-act'));
+        const target = event.target;
+        if (!target || !target.closest) return;
+        const actBtn = target.closest('[data-room-act]');
+        if (actBtn) { profileRoomAct(actBtn.getAttribute('data-room-act')); return; }
+        const aimBtn = target.closest('[data-game-aim]');
+        if (aimBtn) { profileRoomGameAim(aimBtn.getAttribute('data-game-aim')); return; }
+        if (target.closest('[data-game-take]')) { profileRoomGameTake(); return; }
+        if (target.closest('[data-game-otkup]')) { profileRoomGameOtkup(); return; }
       });
 
       const PROFILE_ROOM_GIRL_SPRITES = Object.freeze({
@@ -9398,6 +9650,7 @@
           const actArt = $('profileRoomActArt');
           actArt.hidden = true;
           actArt.removeAttribute('src');
+          profileRoomGameClose();
         }
         profileRoomActsRender();
       }
