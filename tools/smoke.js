@@ -94,7 +94,8 @@ async function main() {
   check('T1 · внешность: сетка из17 спрайтов и выбор применяется', () => {
     evalIn('profileIdentityToggle()');
     const buttons = win.document.querySelectorAll('#profileLooksGrid .profile-look');
-    assert(buttons.length === 17, 'в сетке ' + buttons.length + ' кнопок вместо17');
+    assert(buttons.length === evalIn('HERO_LOOKS.length') && buttons.length >= 17,
+      'в сетке ' + buttons.length + ' кнопок, ожидалось ' + evalIn('HERO_LOOKS.length'));
     const before = evalIn('profile.heroPortrait');
     const target = Array.from(buttons).find(b => (b.getAttribute('data-hero-look') || '') !== before);
     assert(target, 'нет альтернативного спрайта');

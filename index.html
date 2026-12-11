@@ -8846,7 +8846,31 @@
           (enough ? '' : ' disabled') + '>' + squadEscape(label) + '</button></div>';
       }
       // Внешность героя — выбор из уже существующих спрайтов игры.
-      const HERO_LOOKS = Array.from(new Set(SQUAD_CATALOG.map(player => player.portrait).filter(Boolean)));
+      // Пул внешности: портреты каталога + спрайты из папки «Игроки и футболистки».
+      const HERO_LOOK_EXTRA = [
+        'assets/players/fc28-player-04.webp',
+        'assets/players/fc28-player-06.webp',
+        'assets/players/fc28-player-07.webp',
+        'assets/players/fc28-player-08.webp',
+        'assets/players/fc28-hero-10.webp',
+        'assets/players/fc28-player-11.webp',
+        'assets/players/fc28-player-21.webp',
+        'assets/players/fc28-krab-longhair.webp',
+        'assets/players/fc28-youth.webp',
+        'assets/players/fc28-krab-curly.webp',
+        'assets/players/fc28-krab-white-hair.webp',
+        'assets/players/fc28-krab-tall.webp',
+        'assets/players/fc28-krab-redhead.webp',
+        'assets/players/fc28-krab-neutral.webp',
+        'assets/players/fc28-krab-aura.webp',
+        'assets/players/fc28-krab-woman-11.webp',
+        'assets/players/fc28-barca-11.webp',
+        'assets/players/fc28-barca-17.webp',
+        'assets/players/fc28-barca-20.webp',
+        'assets/players/fc28-barca-30.webp',
+        'assets/players/fc28-barca-chiikawa.webp'
+      ];
+      const HERO_LOOKS = Array.from(new Set(SQUAD_CATALOG.map(player => player.portrait).filter(Boolean).concat(HERO_LOOK_EXTRA)));
       function heroLookCurrent() {
         return HERO_LOOKS.includes(profile.heroPortrait) ? profile.heroPortrait : 'assets/players/hero.webp';
       }
