@@ -9768,6 +9768,18 @@
         }
       }
 
+      // После каждого матча лимиты действий обновляются: ночь, поцелуй
+      // и «300» снова открываются, не дожидаясь нового вечера в клубе.
+      function profileRoomActsRefresh() {
+        for (const guest of CLUB_GUESTS) {
+          const relation = clubGuestState(guest.id);
+          if (!relation || !relation.roomActs) continue;
+          relation.roomActs = { night: -1, kiss: -1, game300: -1, otkup: -1 };
+        }
+        profileRoomActsRender();
+        profileSave();
+      }
+
       function profileRoomAct(kind) {
         if (!PROFILE_ROOM_ACT_ORDER.includes(kind)) return;
         const close = profileRoomRelationshipGuest();
@@ -19113,20 +19125,10 @@ function updateHUD() {
       reset();
       if (psNews.pending.length) newspaperPresentPending('menu');
       requestAnimationFrame(frame);
-    })();
-  </script>
-</body>
-</html>
-тся от первого касания страницы — так требует браузер.
-      document.addEventListener('pointerdown', initAudio, { once: true });
-      document.addEventListener('keydown', initAudio, { once: true });
-      $('soundButton').addEventListener('click', soundToggle);
-      $('casinoSoundButton').addEventListener('click', soundToggle);
-      soundButtonSync();
 
-      reset();
-      if (psNews.pending.length) newspaperPresentPending('menu');
-      requestAnimationFrame(frame);
+      // Тестовый доступ для tools/smoke.js: прямой eval внутри замыкания —
+      // игра отдаёт тестам свои функции, на логику это не влияет.
+      window.__fc28Test = code => eval(code);
     })();
   </script>
 </body>

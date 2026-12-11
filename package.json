@@ -1,0 +1,27 @@
+{
+  "name": "fc28arhangelskedishen",
+  "version": "1.0.0",
+  "description": "Браузерная футбольная игра про карьеру в Архангельске: матч-эпизоды, лига на три дивизиона, Кубок Севера, ЛДФК, бар, казино, тренировки и газета с итогами туров.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "python3 tools/check.py",
+    "smoke": "node tools/smoke.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Artemi555/fc28arhangelskedishen.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/Artemi555/fc28arhangelskedishen/issues"
+  },
+  "homepage": "https://github.com/Artemi555/fc28arhangelskedishen#readme",
+  "dependencies": {
+    "jsdom": "^31.2.0"
+  }
+}

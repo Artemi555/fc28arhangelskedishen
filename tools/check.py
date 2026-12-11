@@ -105,9 +105,26 @@ def run_unit_tests() -> bool:
     return True
 
 
+def check_html_tail() -> bool:
+    """После </html> не должно лежать ничего: браузер показывает этот мусор
+    текстом, а check_script_syntax его не видит (он берёт первый </script>)."""
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    end = html.find("</html>")
+    if end < 0:
+        print("FAIL: index.html — нет закрывающего </html>")
+        return False
+    tail = html[end + len("</html>"):].strip()
+    if tail:
+        print(f"FAIL: index.html — после </html> лежит мусор ({len(tail)} символов): {tail[:80]!r}")
+        return False
+    print("OK: index.html заканчивается на </html>, хвост чист")
+    return True
+
+
 def main() -> int:
     results = [
         check_script_syntax(),
+        check_html_tail(),
         check_asset_refs(),
         run_unit_tests(),
     ]
