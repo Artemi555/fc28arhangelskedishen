@@ -190,22 +190,52 @@ async function main() {
     return 'без уровня — ' + noLevel.kind + ', ур.5 — shot (' + maxLevel.key + ')';
   });
 
-  check('T6 · лимиты действий: матч сбрасывает «поцелуй/ночь/300»', () => {
+  check('T6 · лимиты: матч сбрасывает «поцелуй/ночь», «300» — без ограничений', () => {
     const out = JSON.parse(evalIn(`(() => {
       const row = profileRoomRelationshipGuest();
       const rel = row ? row.relation : clubGuestState('raya');
-      rel.score = 90; rel.trust = 80; rel.comfort = 80;
+      rel.score = 90; rel.trust = 80; rel.comfort = 80; rel.kissed = true;
       rel.roomActs = { night: clubState().night, kiss: clubState().night,
         game300: clubState().night, otkup: clubState().night };
       profileRoomActsRender();
-      const before = profileRoomActState('kiss').locked + '/' + profileRoomActState('game300').locked;
+      const before = profileRoomActState('kiss').locked + '/' + profileRoomActState('night').locked;
+      const game300 = profileRoomActState('game300').locked;
       profileRoomActsRefresh();
-      const after = profileRoomActState('kiss').locked + '/' + profileRoomActState('game300').locked;
-      return JSON.stringify({ before, after, night: clubState().night });
+      const after = profileRoomActState('kiss').locked + '/' + profileRoomActState('night').locked;
+      return JSON.stringify({ before, after, game300, night: clubState().night });
     })()`));
     assert(out.before === 'true/true', 'до сброса не было лимита: ' + out.before);
     assert(out.after === 'false/false', 'после сброса лимит остался: ' + out.after);
-    return 'ночь ' + out.night + ': до ' + out.before + ' → после ' + out.after;
+    assert(out.game300 === false, '«300» под ночным лимитом: locked=' + out.game300);
+    return 'ночь ' + out.night + ': до ' + out.before + ' → после ' + out.after + ', «300» свободна';
+  });
+
+  check('T7 · приглашение + победа → сцена поцелуя; поражение → удар', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const g = CLUB_GUESTS.find(x => x.cutscenes && x.cutscenes.kiss);
+      const rel = clubGuestState(g.id);
+      const setup = () => {
+        rel.invited = true; rel.needsApology = false; rel.emotion = 'warm';
+        rel.kissed = false; rel.pendingCutscene = null;
+        rel.score = 50; rel.trust = 40; rel.comfort = 30;
+      };
+      setup();
+      clubResolveMatchInvite({ league: true, us: 2, them: 1, credits: [] });
+      const win = { cut: rel.pendingCutscene, kissed: rel.kissed, invited: rel.invited };
+      setup();
+      clubResolveMatchInvite({ league: true, us: 0, them: 2, credits: [] });
+      const loss = { cut: rel.pendingCutscene, score: rel.score };
+      setup();
+      clubResolveMatchInvite({ league: true, us: 1, them: 1, credits: [] });
+      const draw = { cut: rel.pendingCutscene };
+      return JSON.stringify({ id: g.id, win, loss, draw });
+    })()`));
+    assert(out.win.cut === 'kiss' && out.win.kissed === true && out.win.invited === false,
+      'победа без поцелуя: ' + JSON.stringify(out.win));
+    assert(out.loss.cut === 'match-hit' || out.loss.cut === 'displeased',
+      'поражение без реакции: ' + JSON.stringify(out.loss));
+    assert(out.draw.cut === null, 'ничья неожиданно даёт сцену: ' + JSON.stringify(out.draw));
+    return out.id + ': победа→kiss, поражение→' + out.loss.cut + ', ничья→без сцены';
   });
 
   const failed = results.filter(r => !r.ok);
