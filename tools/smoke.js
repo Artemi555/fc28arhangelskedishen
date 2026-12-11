@@ -239,6 +239,48 @@ async function main() {
     return out.id + ': победа→kiss, поражение→' + out.loss.cut + ', ничья→без сцены';
   });
 
+  check('T8 · ночь: арт девушки; церемония: слайд-сцена окончания сезона', () => {
+    const night = evalIn(`(() => {
+      const r = clubGuestState('raya');
+      r.score = 90; r.trust = 85; r.comfort = 80;
+      r.kissed = true;
+      r.roomActs = { night: -1, kiss: -1, game300: -1, otkup: -1 };
+      profileRoomActsRender();
+      const close = profileRoomRelationshipGuest();
+      if (!close) return '';
+      profileRoomAct('night');
+      return $('profileRoomActArt').getAttribute('src') || '';
+    })()`);
+    assert(night.indexOf('/night/') > -1, 'арт ночи не показан: ' + night);
+    const ceremonySrc = evalIn(`(() => {
+      ceremonyShow([], 'Итоги сезона 28', '', null, [{
+        src: 'assets/club-cutscenes/season/no-trophies.webp',
+        alt: 'Сезон без трофеев', caption: 'Тест.'
+      }]);
+      return $('ceremonyArt').hidden ? '' : ($('ceremonyArt').getAttribute('src') || '');
+    })()`);
+    assert(ceremonySrc.indexOf('no-trophies') > -1, 'слайд церемонии не показан: ' + ceremonySrc);
+    evalIn(`(() => {
+      ceremony.open = false; ceremony.arts = [];
+      $('ceremonyOverlay').classList.add('hidden');
+      $('ceremonyArt').hidden = true; $('ceremonyArt').removeAttribute('src');
+      $('ceremonyStage').hidden = false;
+      return 'ok';
+    })()`);
+    const seasonFiles = JSON.parse(evalIn(`(() => {
+      const prev = league;
+      league = { done: true, place: 1, awards: ['gold', 'ball'], div: 2, table: [] };
+      const files = seasonEndArts().map(a => a.src.split('/').pop());
+      league = prev;
+      return JSON.stringify(files);
+    })()`));
+    assert(seasonFiles[0] === 'league-gold.webp', 'первой сценой должно быть золото: ' + seasonFiles.join(','));
+    assert(seasonFiles.indexOf('personal-awards.webp') > -1 && seasonFiles.indexOf('afterparty-21.webp') > -1,
+      'нет личных наград или афтепати: ' + seasonFiles.join(','));
+    return 'ночь: ' + night.split('/').slice(-2).join('/') +
+      '; сезон: ' + seasonFiles.join(' + ');
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));

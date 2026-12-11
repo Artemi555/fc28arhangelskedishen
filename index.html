@@ -998,6 +998,9 @@
 
     .ceremony-card { text-align: center; width: min(640px, 94%); }
     .ceremony-card canvas { display: block; width: clamp(140px, 30cqh, 270px); height: clamp(150px, 33cqh, 290px); margin: clamp(2px, .8cqh, 8px) auto 0; }
+    .ceremony-card canvas[hidden] { display: none; }
+    .ceremony-card .ceremony-art { display: block; width: min(100%, 560px); max-height: clamp(160px, 40cqh, 340px); object-fit: cover; object-position: center 30%; border-radius: 14px; margin: clamp(2px, .8cqh, 8px) auto 0; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 18px 44px rgba(0,0,0,.45); }
+    .ceremony-card .ceremony-art[hidden] { display: none; }
     .ceremony-card .lead { margin-top: 2px; }
     .ceremony-dots { margin-top: 6px; color: var(--muted); font-family: var(--display); font-size: clamp(9px, 1.5cqh, 12px); letter-spacing: .3em; }
 
@@ -5464,6 +5467,7 @@
         <div class="card ceremony-card">
           <p class="eyebrow" id="ceremonyEyebrow">Церемония награждения</p>
           <h2 id="ceremonyTitle">Сезон закрыт</h2>
+          <img class="ceremony-art" id="ceremonyArt" alt="" hidden />
           <canvas id="ceremonyStage" width="300" height="300"></canvas>
           <p class="lead" id="ceremonyLead">Награда едет в витрину.</p>
           <p class="ceremony-dots" id="ceremonyDots"></p>
@@ -9528,6 +9532,17 @@
         kiss: 'Она принимает поцелуй и улыбается: «Это было хорошо».',
         night: 'Вы провели ночь вместе. Утро получилось тихим и тёплым.'
       };
+      // Арт ночи: кадры «на покрывале» для каждой из восьми девушек.
+      const PROFILE_ROOM_NIGHT_ART = Object.freeze({
+        raya: 'assets/club-cutscenes/night/raya.webp',
+        vlada: 'assets/club-cutscenes/night/vlada.webp',
+        lina: 'assets/club-cutscenes/night/lina.webp',
+        nika: 'assets/club-cutscenes/night/nika.webp',
+        elina: 'assets/club-cutscenes/night/elina.webp',
+        kira: 'assets/club-cutscenes/night/kira.webp',
+        mika: 'assets/club-cutscenes/night/mika.webp',
+        valentina: 'assets/club-cutscenes/night/valentina.webp'
+      });
 
       // Мини-игра «триста»: классический дворовый футбол. Один удар у каждого,
       // больше очков — победа; проигравший идёт в ворота (спрайт наказания).
@@ -9830,10 +9845,11 @@
         relation.line = text;
         relation.note = PROFILE_ROOM_ACT_NOTES[kind];
         const artBox = $('profileRoomActArt');
-        const artSrc = kind === 'kiss' && guest.cutscenes ? guest.cutscenes.kiss : null;
+        const artSrc = kind === 'kiss' && guest.cutscenes ? guest.cutscenes.kiss
+          : kind === 'night' ? PROFILE_ROOM_NIGHT_ART[guest.id] : null;
         if (artSrc) {
           artBox.src = artSrc;
-          artBox.alt = guest.name + ' · поцелуй';
+          artBox.alt = guest.name + (kind === 'kiss' ? ' · поцелуй' : ' · ночь');
           artBox.hidden = false;
         } else {
           artBox.hidden = true;
@@ -16879,9 +16895,14 @@ function updateHUD() {
           league.celebrated = true;
           leagueSave();
           const place = league.place || 0;
+          const arts = seasonEndArts();
           if (league.awards && league.awards.length) {
             ceremonyShow(league.awards, 'Итоги сезона ' + profile.season,
-              '', () => { $('ceremonyOverlay').classList.add('hidden'); leagueOpen(); });
+              '', () => { $('ceremonyOverlay').classList.add('hidden'); leagueOpen(); }, arts);
+          } else if (arts.length) {
+            // Без трофеев — но со сценой окончания сезона и короткой сводкой.
+            ceremonyShow([], 'Итоги сезона ' + profile.season,
+              '', () => { $('ceremonyOverlay').classList.add('hidden'); ceremonyNoAward(place); }, arts);
           } else {
             ceremonyNoAward(place);
           }
@@ -16893,6 +16914,32 @@ function updateHUD() {
         const row = $('leagueNext');
         if (row) row.innerHTML = '<div class="lg-call dim"><b>Сезон ' + profile.season + ' без трофеев.</b> ' +
           (place ? place + '-е место. ' : '') + 'Витрина ждёт: золото берут за первое место, бутсу — за голы, «А» — за передачи.</div>' + row.innerHTML;
+      }
+
+      // Сцены окончания сезона: итог места, история «Барсы», кубок, афтепати.
+      // Показываются слайдами перед трофеями в церемонии.
+      function seasonEndArts() {
+        const arts = [];
+        const push = (file, alt, caption) => arts.push({
+          src: 'assets/club-cutscenes/season/' + file + '.webp', alt: alt, caption: caption
+        });
+        const place = league.place || 0;
+        const div = league.div || ourDiv();
+        const awards = league.awards || [];
+        const PERSONAL = ['ball', 'boot', 'letter', 'd2-player', 'd2-scorer', 'd2-assistant', 'd3-player', 'd3-scorer', 'd3-assistant'];
+        const hasPersonal = awards.some(k => PERSONAL.includes(k));
+        let personalShown = false;
+        if (place === 1) push('league-gold', 'Золото лиги', 'Первое место — чемпион сезона.');
+        else if (place <= 2 && div > 1) push('promotion', 'Повышение в дивизионе', place + '-е место — выход выше.');
+        else if (hasPersonal) { push('personal-awards', 'Личные награды', 'Личные трофеи сезона — твои.'); personalShown = true; }
+        else push('no-trophies', 'Сезон без трофеев', (place ? place + '-е место. ' : '') + 'Витрина ждёт следующего сезона.');
+        if (hasPersonal && !personalShown) push('personal-awards', 'Личные награды', 'Личные трофеи сезона — твои.');
+        const st = leagueStanding();
+        const champ = st.length ? String(LEAGUE_TEAMS[st[0].i].name) : '';
+        if (place !== 1 && /Барса/i.test(champ)) push('barca-win-krab-10', '«Барса» берёт сезон', '«Барса» чемпион — «Краб» не сдался.');
+        if (cup && cup.winner === 0) push('north-cup', 'Кубок Севера', 'Кубок Севера — дома.');
+        if (place <= 3 || awards.length) push('afterparty-21', 'Афтепати', 'Сезон закрыт — команда празднует.');
+        return arts;
       }
 
       function leaguePlay() {
@@ -17657,9 +17704,10 @@ function updateHUD() {
       }
 
       // ——— Церемония: трофеи показываются по одному ———
-      function ceremonyShow(keys, title, lead, after) {
+      function ceremonyShow(keys, title, lead, after, arts) {
         const list = keys.filter(k => trophyIndex[k]);
-        if (!list.length) { if (after) after(); return; }
+        ceremony.arts = (arts || []).slice();
+        if (!list.length && !ceremony.arts.length) { if (after) after(); return; }
         ceremony.list = list;
         ceremony.idx = 0;
         ceremony.title = title || 'Награждение';
@@ -17672,26 +17720,53 @@ function updateHUD() {
         ceremonyStep(0);
       }
 
+      // Слайд-сцена (арт сезона) идёт первым, затем — трофеи по одному.
       function ceremonyStep(i) {
-        const t = trophyIndex[ceremony.list[i]];
+        const arts = ceremony.arts || [];
+        const total = arts.length + ceremony.list.length;
+        const art = i < arts.length ? arts[i] : null;
+        const tIdx = i - arts.length;
+        const t = art ? null : trophyIndex[ceremony.list[tIdx]];
         ceremony.idx = i;
-        ceremony.scene = t3Scene(t.build(), {
-          sway: t.key === 'boot' || t.key === 'letter' || t.key === 'd2-scorer' || t.key === 'd2-assistant' || t.key === 'd3-scorer' || t.key === 'd3-assistant' || t.key === 'cup-scorer' || t.key === 'cup-assistant',
-          reveal: 0,
-          rewardKey: t.key
-        });
-        $('ceremonyEyebrow').textContent = 'Церемония · сезон ' + profile.season +
-          (ceremony.list.length > 1 ? ' · награда ' + (i + 1) + ' из ' + ceremony.list.length : '');
-        $('ceremonyTitle').textContent = t.name;
-        $('ceremonyLead').textContent = ceremony.title + ' · ' + t.tag + '. ' + (ceremony.lead || t.note);
-        $('ceremonyDots').textContent = ceremony.list.map((k, j) => j === i ? '◆' : '◇').join(' ');
-        $('ceremonyNext').innerHTML = i + 1 < ceremony.list.length ? 'Дальше&nbsp; →' : 'В витрину&nbsp; →';
+        const img = $('ceremonyArt');
+        const stage = $('ceremonyStage');
+        if (art) {
+          ceremony.scene = null;
+          img.src = art.src;
+          img.alt = art.alt || '';
+          img.hidden = false;
+          stage.hidden = true;
+          $('ceremonyEyebrow').textContent = 'Церемония · сезон ' + profile.season +
+            (total > 1 ? ' · кадр ' + (i + 1) + ' из ' + total : '');
+          $('ceremonyTitle').textContent = ceremony.title;
+          $('ceremonyLead').textContent = art.caption || ceremony.lead || '';
+        } else {
+          img.hidden = true;
+          img.removeAttribute('src');
+          stage.hidden = false;
+          ceremony.scene = t3Scene(t.build(), {
+            sway: t.key === 'boot' || t.key === 'letter' || t.key === 'd2-scorer' || t.key === 'd2-assistant' || t.key === 'd3-scorer' || t.key === 'd3-assistant' || t.key === 'cup-scorer' || t.key === 'cup-assistant',
+            reveal: 0,
+            rewardKey: t.key
+          });
+          $('ceremonyEyebrow').textContent = 'Церемония · сезон ' + profile.season +
+            (ceremony.list.length > 1 ? ' · награда ' + (tIdx + 1) + ' из ' + ceremony.list.length : '');
+          $('ceremonyTitle').textContent = t.name;
+          $('ceremonyLead').textContent = ceremony.title + ' · ' + t.tag + '. ' + (ceremony.lead || t.note);
+        }
+        $('ceremonyDots').textContent = Array.from({ length: total }, (_, j) => j === i ? '◆' : '◇').join(' ');
+        $('ceremonyNext').innerHTML = i + 1 < total ? 'Дальше&nbsp; →' : 'В витрину&nbsp; →';
         sfx('goal');
       }
 
       function ceremonyNext() {
-        if (ceremony.idx + 1 < ceremony.list.length) { ceremonyStep(ceremony.idx + 1); return; }
+        const total = (ceremony.arts || []).length + ceremony.list.length;
+        if (ceremony.idx + 1 < total) { ceremonyStep(ceremony.idx + 1); return; }
         ceremony.open = false;
+        ceremony.arts = [];
+        $('ceremonyArt').hidden = true;
+        $('ceremonyArt').removeAttribute('src');
+        $('ceremonyStage').hidden = false;
         $('ceremonyOverlay').classList.add('hidden');
         const after = ceremony.after;
         ceremony.after = null;
