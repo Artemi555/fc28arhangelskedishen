@@ -452,6 +452,40 @@ async function main() {
     return 'timeLeft 18 · возврат ' + out.kind + ' → герою';
   });
 
+  check('T13 · эпизод «Вразрез»: пас в бег уводит партнёра за линию', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    assert(src.includes('data-scenario="through"'), 'нет кнопки сценария through');
+    assert(src.includes("through: 'Вразрез:"), 'нет SCENARIO_LEAD.through');
+    assert(src.includes("through: '74-я минута · вразрез'"), 'нет EPISODE_TAG.through');
+    const out = JSON.parse(evalIn(`(() => {
+      gameMode = 'attack'; scenario = 'through'; reset();
+      const setup = { timeLeft, defs: defenders.length, owner: ball.owner === hero,
+        run: teammates[0].targetX };
+      // Механику проверяем отдельно от защиты: линию убираем в сторону,
+      // чтобы перехват не маскировал судьбу самого паса в пространство.
+      defenders.forEach((d, i) => {
+        d.x = 480; d.y = 90 + i * 250;
+        d.stun = 0; d.tackleState = 'normal'; d.tackleCooldown = 2;
+      });
+      const m0 = teammates[0];
+      // Партнёр уже разбежался — как в игре: пас отдаётся ему в бег.
+      for (let i = 0; i < 12; i++) updateTeammates(0.016);
+      passBall(hero, m0);
+      let steps = 0;
+      while (ball.owner !== m0 && steps < 120) {
+        updateTeammates(0.016); updateBall(0.016); steps++;
+      }
+      return JSON.stringify({ setup, got: ball.owner === m0, x: Math.round(m0.x), steps });
+    })()`));
+    assert(out.setup.timeLeft === 15, 'timeLeft: ' + out.setup.timeLeft);
+    assert(out.setup.defs === 3 && out.setup.owner, 'расстановка: ' + JSON.stringify(out.setup));
+    assert(out.setup.run > 1000, 'партнёр не настроен на забегание: ' + out.setup.run);
+    assert(out.got && out.x > 904, 'вразрез не дошёл за линию обороны (904): ' + JSON.stringify(out));
+    return 'забегание к x=' + out.setup.run + ', приём на x=' + out.x + ' (' + out.steps + ' шагов)';
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));

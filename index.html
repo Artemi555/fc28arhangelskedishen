@@ -710,7 +710,6 @@
     .difficulty { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(5px, 1.1cqh, 8px); }
     .difficulty.modes { grid-template-columns: repeat(4, 1fr); }
     .difficulty.modes.five { grid-template-columns: repeat(5, 1fr); }
-    .difficulty.modes.six { grid-template-columns: repeat(3, 1fr); }
     .difficulty.modes.five button { font-size: clamp(10.5px, 1.7cqh, 12.5px); padding-left: 4px; padding-right: 4px; }
     .difficulty.modes.five button small { font-size: clamp(8px, 1.3cqh, 10px); }
     .difficulty.modes button { min-height: clamp(34px, 6.8cqh, 52px); font-size: clamp(12px, 1.9cqh, 14px); }
@@ -5244,13 +5243,14 @@
           </div>
           <div class="mode-block" id="scenarioBlock">
             <div class="difficulty-label">Сценарий</div>
-            <div class="difficulty modes six" id="scenarios">
+            <div class="difficulty modes" id="scenarios">
               <button data-scenario="counter" class="active">Контратака<small>быстрый отрыв</small></button>
               <button data-scenario="odd">Трое в двоих<small>3 в 2, большинство</small></button>
               <button data-scenario="block">Низкий блок<small>плотная оборона</small></button>
               <button data-scenario="flank">Фланг<small>проход по бровке</small></button>
               <button data-scenario="solo">Один на один<small>дуэль с вратарём</small></button>
               <button data-scenario="wall">Стенка<small>пас и рывок</small></button>
+              <button data-scenario="through">Вразрез<small>пас в бег</small></button>
             </div>
           </div>
           <div class="difficulty-label">Соперник</div>
@@ -10288,6 +10288,23 @@
           defenders[1].aiRole = 'cover';
           defenders[2].aiRole = 'lane';
           defenders.forEach((d, i) => { d.tackleCooldown = 1.05 + i * .18; });
+        } else if (scenario === 'through') {
+          // Вразрез: линия обороны держит, партнёр уходит за спину —
+          // пас отдаётся в пространство, а не в ноги. Тайминг решает:
+          // рано — защитник читает сегмент, поздно — вратарь выходит.
+          timeLeft = 15;
+          placePlayer(hero, 686, 360);
+          placePlayer(teammates[0], 872, 332);
+          placePlayer(teammates[1], 706, 506);
+          teammates[0].targetX = 1096; teammates[0].targetY = 344;
+          teammates[1].targetX = 976; teammates[1].targetY = 466;
+          placePlayer(defenders[0], 904, 244);
+          placePlayer(defenders[1], 912, 474);
+          placePlayer(defenders[2], 772, 358);
+          defenders[0].aiRole = 'lane';
+          defenders[1].aiRole = 'cover';
+          defenders[2].aiRole = 'press';
+          defenders.forEach((d, i) => { d.tackleCooldown = .95 + i * .2; });
         }
         giveBall(hero);
       }
@@ -11060,7 +11077,7 @@
       }
 
       const EPISODE_TAG = {
-        attack: { counter: '74-я минута · контратака', odd: '74-я минута · выход три в два', block: '74-я минута · позиционная атака', flank: '74-я минута · атака флангом', solo: '74-я минута · один на один', wall: '74-я минута · стенка' },
+        attack: { counter: '74-я минута · контратака', odd: '74-я минута · выход три в два', block: '74-я минута · позиционная атака', flank: '74-я минута · атака флангом', solo: '74-я минута · один на один', wall: '74-я минута · стенка', through: '74-я минута · вразрез' },
         corner: '90+2-я минута · угловой',
         freekick: '88-я минута · штрафной · вид от игрока',
         penalty: '90+4-я минута · пенальти · вид от игрока',
@@ -11224,6 +11241,9 @@
         // Если приём не состоялся, мяч гасится у точки передачи,
         // а не улетает за пределы поля.
         ball.passTime = clamp(d / speed + .16, .2, .9);
+        // Точка приёма с упреждением — её видит ИИ партнёра (сценарий
+        // «Вразрез»: бежать надо к мячу в пространстве, а не под текущий).
+        ball.passTx = tx; ball.passTy = ty;
         // Перехватить может лишь тот, кто уже читал эту линию в момент
         // передачи: защитники не «телепортируются» в траекторию.
         for (const def of defenders) {
@@ -11828,11 +11848,17 @@
               }
             }
             if (ball.kind === 'pass' && ball.receiver === mate) {
-              // Партнёр встречает мяч на траектории, а не бежит за точкой
-              // впереди него: приём получается чистым.
-              const meet = segmentInfo(mate.x, mate.y, ball.x, ball.y,
-                ball.x + ball.vx * .45, ball.y + ball.vy * .45);
-              tx = meet.x; ty = meet.y;
+              if (scenario === 'through' && ball.passTx != null) {
+                // Вразрез: бежим к точке приёма в пространстве — мяч идёт
+                // за спину линии, а не под текущие ноги.
+                tx = ball.passTx; ty = ball.passTy;
+              } else {
+                // Партнёр встречает мяч на траектории, а не бежит за точкой
+                // впереди него: приём получается чистым.
+                const meet = segmentInfo(mate.x, mate.y, ball.x, ball.y,
+                  ball.x + ball.vx * .45, ball.y + ball.vy * .45);
+                tx = meet.x; ty = meet.y;
+              }
             }
             moveEntity(mate, tx - mate.x, ty - mate.y, 154 * (mate.perkSpeed || 1), dt);
             mate.x = clamp(mate.x, FIELD.left + 20, 1080);
@@ -19389,7 +19415,8 @@ function updateHUD() {
         block: 'Низкий блок: трое стоят плотно у штрафной. Время есть — вытащи одного из линии и бей в просвет.',
         flank: 'Мяч на фланге: внутри закрыто, партнёр идёт на забегание, в штрафной ждут подачу.',
         solo: 'Один на один: линия отрезана пасом, впереди только вратарь. Он выйдет сокращать угол и бросится в ноги — бей раньше, пока створ открыт, или уводи мяч в сторону и катай в пустые.',
-        wall: 'Стенка: пас партнёру, рывок мимо защитника и возврат — играй вдвоём. Линия возврата откроется, только когда оторвёшься от press-защитника.'
+        wall: 'Стенка: пас партнёру, рывок мимо защитника и возврат — играй вдвоём. Линия возврата откроется, только когда оторвёшься от press-защитника.',
+        through: 'Вразрез: партнёр уходит за спину линии обороны. Отдавай в бег — рано, и защитник прочитает передачу; поздно, и вратарь выйдет на мяч.'
       };
 
       const MODE_INFO = {
