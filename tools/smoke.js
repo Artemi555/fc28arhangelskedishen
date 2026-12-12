@@ -682,6 +682,38 @@ async function main() {
     return 'концерт +2 · пресса честно +3 · команда +3 · реп ' + out.team.rep;
   });
 
+  // ——— T18: плеер живёт поверх разделов игры и доступен в меню ———
+  check('T18 · плеер: musicRoot вне кадра, список треков открывается в меню', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const res = {};
+      const root = document.getElementById('musicRoot');
+      const frame = document.querySelector('.game-frame');
+      res.root = !!root;
+      res.inRoot = ['musicButton', 'playerButton', 'musicPlayer']
+        .filter(id => root && root.contains(document.getElementById(id))).length;
+      res.inFrame = ['musicButton', 'playerButton', 'musicPlayer']
+        .filter(id => frame && frame.contains(document.getElementById(id))).length;
+      const panel = document.getElementById('musicPlayer');
+      if (!panel.classList.contains('hidden')) document.getElementById('playerButton').click();
+      document.getElementById('playerButton').click();
+      res.panelOpen = !panel.classList.contains('hidden');
+      res.listCount = document.getElementById('mpList').childElementCount;
+      document.getElementById('playerButton').click();
+      res.panelClosed = panel.classList.contains('hidden');
+      return JSON.stringify(res);
+    })()`));
+    const fs = require('fs');
+    const path = require('path');
+    const css = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    assert(out.root && out.inRoot === 3 && out.inFrame === 0,
+      'музыка-блок не в musicRoot: ' + JSON.stringify(out));
+    assert(/#musicRoot\s*\{[^}]*z-index:\s*45/.test(css), 'у #musicRoot нет z-index:45');
+    assert(css.includes('aspect-ratio: 16 / 9'), 'нет геометрии musicRoot16/9');
+    assert(out.panelOpen && out.listCount === 20 && out.panelClosed,
+      'плеер/список: ' + JSON.stringify(out));
+    return 'musicRoot z45 · список ' + out.listCount + ' треков · плеер открывается';
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
