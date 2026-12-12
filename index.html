@@ -2282,6 +2282,13 @@
     .club-foos-score { margin:4px 0 6px; color:var(--ink); font-family:var(--display); font-size:16px; font-weight:700; letter-spacing:.14em; }
     .club-foos-choices { display:flex; gap:5px; flex-wrap:wrap; }
     .club-foos-choices button { padding:6px 9px; border:1px solid rgba(204,255,51,.4); background:rgba(204,255,51,.04); color:var(--acid); cursor:pointer; font-family:var(--display); font-size:8px; font-weight:700; }
+    #clubEventOverlay { z-index:20; }
+    .club-event-card { display:grid; gap:10px; width:min(680px,92vw); padding:16px; border:1px solid rgba(204,255,51,.3); background:#0a1018; }
+    .club-event-card h2 { margin:0; color:var(--ink); font-family:var(--display); font-size:clamp(14px,2.4vw,20px); letter-spacing:.06em; text-transform:uppercase; }
+    .club-event-art { border:1px solid var(--line); overflow:hidden; }
+    .club-event-art img { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; }
+    .club-event-quote { margin:0; color:var(--ink-2); font-size:clamp(10px,1.6vh,13px); line-height:1.55; }
+    .club-event-card .club-fun-btn { margin-top:0; }
     .club-relationship-note { min-height:1.1em; margin:5px 0 0; color:var(--sky); font-size:9px; line-height:1.35; }
     .club-note { min-height:1.4em; margin:5px 0 8px; color:var(--sky); font-size:10px; }
     .club-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; max-height:none; margin:0; overflow:visible; }
@@ -5161,6 +5168,16 @@
           <p class="club-cutscene-quote" id="clubCutsceneQuote"></p>
           <p class="club-cutscene-impact" id="clubCutsceneImpact"></p>
           <button class="primary" id="clubCutsceneContinue">Продолжить&nbsp; →</button>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="clubEventOverlay" role="dialog" aria-modal="true" aria-labelledby="clubEventTitle">
+        <div class="card club-event-card">
+          <p class="eyebrow" id="clubEventEyebrow">СЛУЧАЙ ВЕЧЕРА</p>
+          <h2 id="clubEventTitle"></h2>
+          <div class="club-event-art"><img id="clubEventImage" alt="" /></div>
+          <p class="club-event-quote" id="clubEventQuote"></p>
+          <div class="club-fun-row" id="clubEventActions"></div>
         </div>
       </div>
 
@@ -8107,6 +8124,102 @@
         clubRender(note);
       }
 
+      // ——— Случайные события вечера: концерт, пресса, команда ———
+      const CLUB_EVENTS = {
+        concert: {
+          eyebrow: 'СЛУЧАЙ ВЕЧЕРА · КОНЦЕРТ',
+          title: 'Маленькая сцена, большой вечер',
+          art: 'assets/club-event-concert.webp',
+          alt: 'живой концерт в баре «Зажигалка»',
+          quote: 'В баре внезапно играют живой сет: зал раскаляется, и все без исключения поднимаются со стульев. После такого на матч идут с улыбкой.',
+          action: 'continue', label: 'Погнали дальше'
+        },
+        press: {
+          eyebrow: 'СЛУЧАЙ ВЕЧЕРА · ПРЕССА',
+          title: '«Правда Северы» у дверей',
+          art: 'assets/club-event-press.webp',
+          alt: 'журналистка берёт интервью у входа в бар',
+          quote: 'Корреспондент ловит тебя у входа: «Правда Северы» готовит материал о «Зажигалке». Что скажешь — честно или уклончиво?',
+          action: 'press'
+        },
+        team: {
+          eyebrow: 'СЛУЧАЙ ВЕЧЕРА · КОМАНДА',
+          title: 'После тренировки',
+          art: 'assets/club-event-team.webp',
+          alt: 'тиммейты за столом в баре после тренировки',
+          quote: 'Тиммейты захаживают после тренировки и растягивают вечер: команда в хорошем настроении — это чувствуется и в раздевалке.',
+          action: 'continue', label: 'Зал в порядке'
+        }
+      };
+
+      function clubEventRoll() {
+        const c = clubState();
+        if (!c.eventResolved || c.eventNight === c.night) return;
+        if (Math.random() >= .4) return;
+        const kinds = ['concert', 'press', 'team'];
+        c.eventKind = kinds[Math.floor(Math.random() * kinds.length)];
+        c.eventNight = c.night;
+        c.eventResolved = false;
+        clubEventShow();
+      }
+      function clubEventShow() {
+        const c = clubState();
+        const event = CLUB_EVENTS[c.eventKind];
+        if (!event) { c.eventResolved = true; return; }
+        $('clubEventEyebrow').textContent = event.eyebrow;
+        $('clubEventTitle').textContent = event.title;
+        const image = $('clubEventImage');
+        image.src = event.art;
+        image.alt = event.alt;
+        $('clubEventQuote').textContent = event.quote;
+        $('clubEventActions').innerHTML = event.action === 'press'
+          ? '<button type="button" class="club-fun-btn" data-event-press="honest">Честно: «Зажигалка» — часть команды</button>' +
+            '<button type="button" class="club-fun-btn" data-event-press="evasive">Уклончиво: «Просто хороший зал»</button>'
+          : '<button type="button" class="club-fun-btn" data-event-continue="1">' + event.label + '</button>';
+        $('clubEventOverlay').classList.remove('hidden');
+      }
+      function clubEventFinish(note) {
+        const c = clubState();
+        c.eventResolved = true;
+        $('clubEventOverlay').classList.add('hidden');
+        profileSave();
+        hubSync();
+        if (note) clubRender(note);
+      }
+      function clubEventContinue() {
+        const c = clubState();
+        if (c.eventResolved) return;
+        if (c.eventKind === 'concert') {
+          for (const guest of CLUB_GUESTS) {
+            const relation = clubGuestState(guest.id);
+            relation.comfort = clamp(relation.comfort + 2, 0, 100);
+            relation.lastContactNight = c.night;
+          }
+          c.mom = clamp(c.mom + 2, 0, 40);
+          c.nights = Math.max(c.nights, 1);
+          clubRepAdd(2);
+          clubEventFinish('Концерт в «Зажигалке»: всем +2 комфорта, настроение +2, репутация +2.');
+        } else if (c.eventKind === 'team') {
+          c.mom = clamp(c.mom + 3, 0, 40);
+          c.nights = Math.max(c.nights, 1);
+          clubRepAdd(2);
+          clubEventFinish('Команда после тренировки: настроение +3, репутация +2.');
+        } else {
+          clubEventFinish('');
+        }
+      }
+      function clubEventPress(choice) {
+        const c = clubState();
+        if (c.eventResolved || c.eventKind !== 'press') return;
+        if (choice === 'honest') {
+          clubRepAdd(3);
+          clubEventFinish('Честный ответ «Правде Северы»: репутация +3.');
+        } else {
+          clubRepAdd(1);
+          clubEventFinish('Уклончивый ответ: репутация +1, но вопрос остался висеть.');
+        }
+      }
+
       function clubOpen() {
         clubServiceMenuClose(false);
         clubSceneSetRoom(1, false);
@@ -8131,6 +8244,7 @@
         profileSave();
         clubShowGuestList();
         clubRender(c.atmosphereLine || undefined);
+        clubEventRoll();
         hubSync();
         musicSync(true);
         const pending = CLUB_GUESTS.find(item => clubGuestState(item.id).pendingCutscene);
@@ -20244,6 +20358,11 @@ function updateHUD() {
       $('clubDateButton').addEventListener('click', clubInviteDate);
       $('clubApologyButton').addEventListener('click', clubApologize);
       $('clubCutsceneContinue').addEventListener('click', clubCutsceneContinue);
+      $('clubEventOverlay').addEventListener('click', e => {
+        if (e.target.closest('[data-event-continue]')) clubEventContinue();
+        const press = e.target.closest('[data-event-press]');
+        if (press) clubEventPress(press.dataset.eventPress);
+      });
       $('cityMapButton').addEventListener('click', cityMapOpen);
       $('cityMapBack').addEventListener('click', cityMapClose);
       document.querySelectorAll('[data-map-location]').forEach(button => {

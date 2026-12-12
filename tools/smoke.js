@@ -631,6 +631,57 @@ async function main() {
     return 'викторина 3/3 · караоке +' + out.karaoke.prize + ' · настолка ' + out.foos.games + ' игра';
   });
 
+  // ——— T17: бар — случайные события вечера ———
+  check('T17 · бар: события вечера — концерт, пресса, команда', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const res = {};
+      profile.money = 100000;
+      profile.club = clubNormalize(null);
+      const c = clubState();
+      c.night = 9;
+      // Концерт: комфорт всем, настроение, репутация
+      const raya = clubGuestState('raya');
+      const comfort0 = raya.comfort;
+      c.eventKind = 'concert'; c.eventNight = 9; c.eventResolved = false;
+      clubEventShow();
+      res.concert = { shown: !$('clubEventOverlay').classList.contains('hidden'),
+        title: $('clubEventTitle').textContent, art: $('clubEventImage').getAttribute('src') };
+      clubEventContinue();
+      res.concert.done = c.eventResolved;
+      res.concert.comfortUp = raya.comfort - comfort0;
+      res.concert.rep = c.rep;
+      res.concert.mom = c.mom;
+      // Журналист: выбор «честно» → репутация +3
+      c.eventResolved = false; c.eventKind = 'press';
+      clubEventShow();
+      res.press = { shown: !$('clubEventOverlay').classList.contains('hidden'),
+        buttons: $('clubEventActions').querySelectorAll('[data-event-press]').length };
+      clubEventPress('honest');
+      res.press.done = c.eventResolved;
+      res.press.rep = c.rep;
+      // Команда после тренировки: настроение +3, репутация +2
+      c.eventResolved = false; c.eventKind = 'team';
+      clubEventShow();
+      clubEventContinue();
+      res.team = { done: c.eventResolved, mom: c.mom, rep: c.rep };
+      // Ролл в ту же ночь повторно событие не накидывает
+      const repBefore = c.rep;
+      clubEventRoll();
+      res.roll = { repSame: c.rep === repBefore, hidden: $('clubEventOverlay').classList.contains('hidden') };
+      return JSON.stringify(res);
+    })()`));
+    assert(out.concert.shown && out.concert.art === 'assets/club-event-concert.webp',
+      'оверлей концерта: ' + JSON.stringify(out.concert));
+    assert(out.concert.done && out.concert.comfortUp === 2 && out.concert.rep === 2 && out.concert.mom === 2,
+      'эффект концерта: ' + JSON.stringify(out.concert));
+    assert(out.press.shown && out.press.buttons === 2 && out.press.done && out.press.rep === 5,
+      'пресса с выбором: ' + JSON.stringify(out.press));
+    assert(out.team.done && out.team.mom === 5 && out.team.rep === 7,
+      'команда: ' + JSON.stringify(out.team));
+    assert(out.roll.repSame && out.roll.hidden, 'повторный ролл: ' + JSON.stringify(out.roll));
+    return 'концерт +2 · пресса честно +3 · команда +3 · реп ' + out.team.rep;
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
