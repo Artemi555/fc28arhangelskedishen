@@ -577,6 +577,60 @@ async function main() {
     return 'напиток +2 действия · реп ' + out.soft.rep + '→' + out.atm.rep + ' · легенда ' + out.legend.max;
   });
 
+  // ——— T16: бар — викторина с Раей, караоке, настольный футбол ———
+  check('T16 · бар: викторина, караоке, настольный футбол', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const res = {};
+      profile.money = 100000;
+      profile.club = clubNormalize(null);
+      const c = clubState();
+      c.night = 7;
+      // Викторина: три верных ответа Рае
+      const raya = clubGuestState('raya');
+      const trust0 = raya.trust;
+      clubQuizStart();
+      res.quiz = { open: !!clubQuizState, actions: c.actions, night: c.quizNight === 7 };
+      for (let i = 0; i < 3 && clubQuizState; i++) {
+        clubQuizAnswer(clubQuizState.questions[clubQuizState.round].c);
+        clubQuizNext();
+      }
+      res.quiz.done = !clubQuizState;
+      res.quiz.trustUp = raya.trust - trust0;
+      const actionsAfterQuiz = c.actions;
+      clubQuizStart();
+      res.quiz.blocked = c.actions === actionsAfterQuiz;
+      // Караоке: три попадания подряд
+      clubKaraokeStart();
+      res.karaoke = { open: !!clubKaraokeState, night: c.karaokeNight === 7 };
+      const moneyBefore = profile.money;
+      for (let i = 0; i < 3 && clubKaraokeState; i++) {
+        clubKaraokeState.marker = clubKaraokeState.zoneStart + 5;
+        clubKaraokeHit();
+      }
+      res.karaoke.done = !clubKaraokeState;
+      res.karaoke.prize = profile.money - moneyBefore;
+      res.karaoke.best = c.karaokeBest;
+      // Настольный футбол: до финального счёта
+      clubFoosStart();
+      res.foos = { open: !!clubFoosState, night: c.foosNight === 7 };
+      let guard = 0;
+      while (clubFoosState && guard++ < 60) clubFoosPick('242');
+      res.foos.done = !clubFoosState;
+      res.foos.games = c.foosWins + c.foosLosses;
+      res.foos.momTouched = c.mom >= 0;
+      return JSON.stringify(res);
+    })()`));
+    assert(out.quiz.open && out.quiz.night && out.quiz.actions === 2, 'старт викторины: ' + JSON.stringify(out.quiz));
+    assert(out.quiz.done && out.quiz.trustUp === 4, 'итог викторины: ' + JSON.stringify(out.quiz));
+    assert(out.quiz.blocked, 'повторный старт викторины не заблокирован');
+    assert(out.karaoke.open && out.karaoke.night, 'старт караоке: ' + JSON.stringify(out.karaoke));
+    assert(out.karaoke.done && out.karaoke.prize === 600 && out.karaoke.best === 3,
+      'итог караоке: ' + JSON.stringify(out.karaoke));
+    assert(out.foos.open && out.foos.night && out.foos.done && out.foos.games === 1,
+      'итог настолки: ' + JSON.stringify(out.foos));
+    return 'викторина 3/3 · караоке +' + out.karaoke.prize + ' · настолка ' + out.foos.games + ' игра';
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
