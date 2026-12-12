@@ -11215,7 +11215,9 @@
         }
         if (audio && audio.state === 'suspended') audio.resume();
         musicInit();
-        musicSync();
+        // Принудительно: игровой цикл мог насинхронить уровень громкости
+        // ещё до создания шины — без force шина осталась бы на нуле.
+        musicSync(true);
       }
 
             // ======================= МУЗЫКАЛЬНАЯ СИСТЕМА =======================
@@ -11279,6 +11281,9 @@
           for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
           MUS.noise = buf;
           MUS.bus = bus;
+          // Шина стартует с нуля, а уровень musicSync мог уже «запомнить»
+          // цель до её создания — сбрасываем, чтобы ближайший sync применил громкость.
+          MUS.level = -1;
         } catch (e) { MUS.broken = true; return; }
         MUS.next = audio.currentTime + .08;
         if (!MUS.timer) MUS.timer = setInterval(musicSchedule, 50);
