@@ -449,10 +449,20 @@
     .mp-list button.current { background: rgba(190, 255, 0, .14); color: var(--acid); }
     .mp-list .mp-idx { font: 700 10px/1 ui-monospace, 'Cascadia Mono', monospace; color: var(--muted); min-width: 18px; }
     .mp-list .mp-style { margin-left: auto; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-    /* Плеер прячется под оверлеями — как и кнопки звука. */
-    .game-frame:has(.overlay:not(.hidden)) .music-player,
-    .game-frame:has(#clubOverlay:not(.hidden)) .music-player,
-    body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .music-player { opacity: 0; pointer-events: none; visibility: hidden; }
+    /* Кнопки и плеер живут вне игрового кадра: #musicRoot повторяет бокс
+       game-frame (ширина 100%, 16/9, по нижнему краю .page), но лежит выше
+       разделов игры (z-index 45 > screenRoot 40) — иначе плеер оказывается
+       под непрозрачными экранами меню и треки недоступны. */
+    .page { position: relative; }
+    #musicRoot {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      z-index: 45;
+      pointer-events: none;
+    }
+    #musicRoot > * { pointer-events: auto; }
     .bottom-hud {
       position: absolute;
       left: 20px;
@@ -4470,7 +4480,6 @@
     body:has(#screenRoot > .screen-overlay:not(.hidden)) { overflow: hidden; }
     body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .hud,
     body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .pause-button,
-    body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .music-button,
     body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .sound-button {
       opacity: 0;
       pointer-events: none;
@@ -4718,26 +4727,6 @@
       </div>
 
       <button class="pause-button" id="pauseButton" title="Пауза (P)" aria-label="Пауза">Ⅱ</button>
-      <button class="music-button" id="musicButton" title="Выключить музыку (M)" aria-label="Выключить музыку">♪</button>
-      <button class="music-button" id="playerButton" title="Музыкальный плеер" aria-label="Музыкальный плеер">♫</button>
-      <div class="music-player hidden" id="musicPlayer" role="dialog" aria-label="Музыкальный плеер">
-        <div class="mp-head">
-          <span class="mp-num" id="mpNum">1/20</span>
-          <div class="mp-meta">
-            <b id="mpTitle">—</b>
-            <span id="mpStyle">—</span>
-          </div>
-        </div>
-        <div class="mp-controls">
-          <button id="mpPrev" title="Предыдущий трек" aria-label="Предыдущий трек">⏮</button>
-          <button id="mpPlay" class="mp-play" title="Пауза" aria-label="Пауза">⏸</button>
-          <button id="mpNext" title="Следующий трек" aria-label="Следующий трек">⏭</button>
-          <button id="mpShuffle" title="Перемешать" aria-label="Перемешать" aria-pressed="false">⇄</button>
-          <button id="mpAuto" title="Авто-подбор под игру" aria-label="Авто-подбор под игру" aria-pressed="true">A</button>
-        </div>
-        <label class="mp-volume">Громкость <input type="range" id="mpVolume" min="0" max="100" step="1" aria-label="Громкость музыки"></label>
-        <div class="mp-list" id="mpList" role="listbox" aria-label="Список треков"></div>
-      </div>
       <button class="sound-button" id="soundButton" title="Выключить звук" aria-label="Выключить звук">⌁</button>
 
       <div class="overlay" id="startOverlay" aria-label="Главное меню FC 28">
@@ -5635,6 +5624,29 @@
         </div>
       </div>
     </section>
+
+    <div id="musicRoot" aria-label="Музыка и звук">
+      <button class="music-button" id="musicButton" title="Выключить музыку (M)" aria-label="Выключить музыку">♪</button>
+      <button class="music-button" id="playerButton" title="Музыкальный плеер" aria-label="Музыкальный плеер">♫</button>
+      <div class="music-player hidden" id="musicPlayer" role="dialog" aria-label="Музыкальный плеер">
+        <div class="mp-head">
+          <span class="mp-num" id="mpNum">1/20</span>
+          <div class="mp-meta">
+            <b id="mpTitle">—</b>
+            <span id="mpStyle">—</span>
+          </div>
+        </div>
+        <div class="mp-controls">
+          <button id="mpPrev" title="Предыдущий трек" aria-label="Предыдущий трек">⏮</button>
+          <button id="mpPlay" class="mp-play" title="Пауза" aria-label="Пауза">⏸</button>
+          <button id="mpNext" title="Следующий трек" aria-label="Следующий трек">⏭</button>
+          <button id="mpShuffle" title="Перемешать" aria-label="Перемешать" aria-pressed="false">⇄</button>
+          <button id="mpAuto" title="Авто-подбор под игру" aria-label="Авто-подбор под игру" aria-pressed="true">A</button>
+        </div>
+        <label class="mp-volume">Громкость <input type="range" id="mpVolume" min="0" max="100" step="1" aria-label="Громкость музыки"></label>
+        <div class="mp-list" id="mpList" role="listbox" aria-label="Список треков"></div>
+      </div>
+    </div>
   </main>
 
   <script src="js/levels.js"></script>
