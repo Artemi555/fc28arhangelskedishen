@@ -11185,7 +11185,7 @@
         const passMultiplier = (from === hero ? trainingPassMultiplier() : 1) * (from.perkPass || 1);
         // Тренировочный навык героя и клубный перк пасующего ускоряют передачу,
         // в том числе короткую — без бонуса к её точности.
-        const speed = clamp(d * 2.0, 540, 780) * passMultiplier;
+        const speed = clamp(d * 3.4, 420, 1150) * passMultiplier;
         // Упреждение считаем по реальному времени полёта, иначе мяч
         // уходит за спину партнёру.
         const lead = clamp(d / speed, .06, .42);
@@ -12439,10 +12439,24 @@
         const len = Math.hypot(toGoalX, toGoalY) || 1;
         const stepOut = clamp(142 - (GOAL.x - carrier.x) * .16, 34, 142) * (.72 + level.adapt * .14);
         // Вратарь живой: створ он закрывает не идеально, и просвет гуляет.
+        // Живой створ: амплитуда больше — в дуэли он может уехать и за штангу
+        // (clamp для ty ниже разрешает выход за створ).
         keeper.duelClock -= dt;
         if (keeper.duelClock <= 0) {
           keeper.duelClock = .5;
-          keeper.duelBias = rand(-1, 1) * (34 - level.adapt * 11);
+          keeper.duelBias = rand(-1, 1) * (52 - level.adapt * 8);
+        }
+        // Чтение замаха в дуэли: вратарь смотрит на мяч, поэтому читает
+        // прицел грубее и медленнее, чем вне дуэли — но читает.
+        if (carrier === hero && hero.charging) {
+          keeper.duelReadClock = (keeper.duelReadClock || 0) - dt;
+          if (keeper.duelReadClock <= 0) {
+            keeper.duelReadY = clamp(currentAimY() + rand(-1, 1) * level.gkError * 1.1,
+              GOAL.top - 10, GOAL.bottom + 10);
+            keeper.duelReadClock = Math.max(.12, level.aiThink * 1.4);
+          }
+          keeper.duelBias = lerp(keeper.duelBias || 0, (keeper.duelReadY - 360) * .55,
+            Math.min(1, dt * 2.4));
         }
         keeper.duelY = lerp(keeper.duelY || 0, keeper.duelBias || 0, Math.min(1, dt * 2.2));
         const tx = clamp(GOAL.x - toGoalX / len * stepOut, level.gkMinX - 36, 1152);
@@ -13537,6 +13551,18 @@ function updateHUD() {
           ctx.strokeStyle = onTarget ? '#ccff33' : '#ff4c3e';
           ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(GOAL.x - 4, targetY, hero.charging ? 10 + hero.charge * 5 : 8, 0, TAU); ctx.stroke();
+          // Перекрестие дублируем в точке реального прицела (проекция на
+          // линию ворот): мышь у штанги не должна врать — удар летит в центр.
+          ctx.strokeStyle = hero.charging ? '#ccff33' : 'rgba(255,248,232,.92)';
+          ctx.lineWidth = 2;
+          const aimCx = GOAL.x - 40, aimCy = targetY, aimCr = 7;
+          ctx.beginPath(); ctx.arc(aimCx, aimCy, aimCr, 0, TAU); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(aimCx - aimCr - 6, aimCy); ctx.lineTo(aimCx - aimCr + 2, aimCy);
+          ctx.moveTo(aimCx + aimCr - 2, aimCy); ctx.lineTo(aimCx + aimCr + 6, aimCy);
+          ctx.moveTo(aimCx, aimCy - aimCr - 6); ctx.lineTo(aimCx, aimCy - aimCr + 2);
+          ctx.moveTo(aimCx, aimCy + aimCr - 2); ctx.lineTo(aimCx, aimCy + aimCr + 6);
+          ctx.stroke();
           ctx.restore();
         }
 

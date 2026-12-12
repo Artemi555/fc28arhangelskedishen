@@ -386,6 +386,41 @@ async function main() {
       ' · beaten ' + b.join('/') + ' · react ' + r.join('/');
   });
 
+  check('T11 · шаг 5–6: чтение замаха в дуэли, живой створ, прицел, скорый пас', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    // Источник: правки на месте, старые формулы выкинуты.
+    assert(src.includes('52 - level.adapt * 8'), 'нет живого створа (амплитуда 52)');
+    assert(!src.includes('34 - level.adapt * 11'), 'осталась старая амплитуда створа 34');
+    assert(src.includes('keeper.duelReadY'), 'нет чтения замаха в дуэли');
+    assert(src.includes('clamp(d * 3.4, 420, 1150)'), 'нет новой скорости паса');
+    assert(!src.includes('clamp(d * 2.0, 540, 780)'), 'осталась старая скорость паса');
+    assert(src.includes('aimCx = GOAL.x - 40'), 'нет перекрестия в точке прицела');
+    // Поведение: вратарь в дуэли читает прицел в верхний угол.
+    const out = JSON.parse(evalIn(`(() => {
+      reset(); elapsed = 10;
+      pointer.inside = true;
+      hero.x = 950; hero.y = 360; hero.charging = true; hero.charge = .6;
+      ball.owner = hero;
+      // Прицел в верхний угол: проекция currentAimY уходит сильно выше центра.
+      pointer.x = hero.x + 300; pointer.y = 60;
+      keeper.x = 1150; keeper.y = 360;
+      keeper.duel = 'out'; keeper.beaten = 0;
+      keeper.duelClock = 5;      // не даём случайному сбросу затереть смещение
+      keeper.duelBias = 0; keeper.duelY = 0; keeper.duelReadClock = 0;
+      for (let i = 0; i < 40; i++) keeperDuel(.016, hero);   // ~0.64 с удержания
+      return JSON.stringify({
+        bias: +keeper.duelBias.toFixed(1),
+        readY: keeper.duelReadY == null ? null : Math.round(keeper.duelReadY)
+      });
+    })()`));
+    assert(out.readY != null && out.readY <= 300,
+      'замах не прочитан (ожидали верхнюю зону ≤300): ' + JSON.stringify(out));
+    assert(out.bias < -20, 'смещение вратаря не ушло к верхнему углу: ' + JSON.stringify(out));
+    return 'замах прочитан readY=' + out.readY + ', duelBias=' + out.bias;
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
