@@ -12176,8 +12176,8 @@
               ball.lastTouch = def;
               hero.vx += def.tackleDirX * 90;
               hero.vy += def.tackleDirY * 90;
-              finish('lost', 'ПОДКАТ', 'Защитник выбил мяч. Красная линия вспыхивает за мгновение до выпада: в этот момент уходи в сторону' +
-                (trainingAbilityOwned('dash') ? ' рывком на Shift' : '') + ' или отдавай пас.');
+              finish('lost', 'ПОДКАТ', 'Защитник выбил мяч. Линия уже не оставляет времени — уходить вбок надо раньше, пока защитник в 80–260 пикселях' +
+                (trainingAbilityOwned('dash') ? ', рывок на Shift уводит быстрее' : '') + '.');
             }
             def.x = clamp(def.x, FIELD.left + 12, FIELD.right - 12);
             def.y = clamp(def.y, FIELD.top + 12, FIELD.bottom - 12);
@@ -12247,7 +12247,7 @@
                 ball.vx = -rand(70, 170); ball.vy = rand(-150, 150);
                 ball.lastTouch = def;
                 finish('lost', 'МЯЧ ПОТЕРЯН', level.adapt === 2
-                  ? 'Фаворит перекрыл привычный маршрут. Попробуй сменить фланг или сыграть в стенку.'
+                  ? 'Фаворит перекрыл привычный маршрут. Попробуй сменить фланг или отдать пас в свободную зону.'
                   : 'Защитник встретил тебя лицом к лицу и выбил мяч. Уходи в сторону или играй в пас раньше.');
                 def.pressure = 0; def.cooldown = .38;
               }
@@ -12358,6 +12358,32 @@
         keeper.vx = keeper.vy = 0;
       }
 
+      // Порог пробоя: предсказанная скорость удара против 970 (как в releaseShot).
+      // Прокачка и «огненный» удар сдвигают порог заранее — кольцо заряда
+      // показывает честный момент, а не «полный заряд любой ценой».
+      function heroShotBreakSpeed(charge) {
+        const open = trainingOpenPlayShotActive(hero);
+        const lv = open ? trainingSkillLevel('shot') : 0;
+        const c = clamp(charge, 0, 1);
+        let speed = 650 + c * 360 + lv * 20;
+        // releaseShot: fireShot при rawCharge ≥ .80, rawCharge = (charge - .18) / .82.
+        if (open && lv >= 5 && trainingAbilityOwned('fireShot') && c >= .836) speed *= 1.18;
+        return speed;
+      }
+      // Вратарь обыгран: игрок ушёл за него (носом на ворота) или отстал
+      // дальше 96. Старая проверка «dist < 108» была мертвой — она
+      // срабатывала только при почти полном наложении позиций.
+      function keeperBeatenValue(carrier, gk) {
+        const gotPast = carrier.x > gk.x - 6;
+        return (gotPast || dist(gk, carrier) > 96) ? Math.max(0, .62 - level.adapt * .11) : 0;
+      }
+      // Реакция блокирующего: чем ближе защитник к бьющему, тем раньше
+      // он вступает в эпизод. Ближайший блокирующий успевает раньше
+      // дальних — иначе проверка пропускает первые десятые секунды.
+      function blockReactDelay(def, shooter, base) {
+        return base * (.55 + .45 * Math.min(1, dist(def, shooter) / 300));
+      }
+
       // Выход вратаря в дуэли «один на один». Он не ждёт у линии, а идёт
       // сокращать угол и в какой-то момент бросается в ноги. Бросок —
       // решение без возврата: вратарь летит в точку, где мяч был в момент
@@ -12393,18 +12419,17 @@
           keeper.rushing = true;
           keeper.rushWait = 0;
           keeper.claimTitle = 'ВРАТАРЬ ЗАБРАЛ МЯЧ';
-          keeper.claimNote = 'Вратарь прочитал выход и накрыл мяч в ногах. Бей раньше или уводи мяч в сторону от его броска.';
+          keeper.claimNote = 'Вратарь накрыл мяч в ногах. В упор его не обыграть — бей раньше, как только он пошёл навстречу.';
           keeper.claimWasShot = false;
           if (dist(keeper, carrier) < keeper.r + carrier.r - 1) {
             keeperCollect('ВРАТАРЬ ЗАБРАЛ МЯЧ', keeper.claimNote);
             return true;
           }
           // Бросок закончился: либо мяч накрыт, либо вратарь обыгран.
-          if (keeper.duelClock <= 0 || len < 10) {
-            keeper.duel = 'wait';
-            keeper.beaten = dist(keeper, carrier) < 108 ? 0 : .62 - level.adapt * .11;
-            if (keeper.beaten <= 0) keeper.beaten = 0;
-          }
+      if (keeper.duelClock <= 0 || len < 10) {
+        keeper.duel = 'wait';
+        keeper.beaten = keeperBeatenValue(carrier, keeper);
+      }
           return false;
         }
 
@@ -12743,7 +12768,7 @@
                     ? 'Защитник первым сыграл на подборе. Подавай в сторону от защитников или бей с лёта, не дожидаясь приёма.'
                     : level.adapt === 2
                       ? 'Фаворит заранее занял линию передачи. Уводи его движением и отдавай пас в свободную зону.'
-                      : 'Защитник прочитал направление передачи. Перед пасом уводи его движением или играй в стенку.');
+                      : 'Защитник перекрыл линию. В центре спасает пас, на фланге — шаг в сторону. Рывок вперёд не поможет.');
                 break;
               }
             }
@@ -12758,9 +12783,14 @@
           // удар в упор мимо ноги остаётся рабочим приёмом.
           const blockDelay = .13 - level.adapt * .035 + (ball.crossShot ? .07 : 0);
           const blockX = ball.crossShot ? 1070 : 1110;
+          const blockShooter = ball.shooter || hero;
           for (const def of defenders) {
-            if (ball.flight < blockDelay) continue;
-            if (defenderCanPlay(def) && dist(ball, def) < def.r + 7 && ball.x < blockX) {
+            if (ball.flight < blockReactDelay(def, blockShooter, blockDelay)) continue;
+            // Ближайший блокирующий вступает дистанционно: чем дальше от
+            // бьющего, тем позже (0.55…1.0 к базовой задержке).
+            if (defenderCanPlay(def) &&
+                segmentInfo(def.x, def.y, ball.px, ball.py, ball.x, ball.y).d < def.r + 7 &&
+                ball.x < blockX) {
               ball.kind = 'loose';
               ball.vx = -Math.abs(ball.vx) * .28; ball.vy = rand(-230, 230);
               finish('save', 'УДАР ЗАБЛОКИРОВАН', 'Защитник успел закрыть траекторию. Следующий удар может появиться после смены направления атаки.');
@@ -12796,7 +12826,7 @@
             ball.kind = 'save';
             ball.vx = -Math.abs(ball.vx) * rand(.24, .4);
             ball.vy = rand(-260, 260);
-            finish('save', 'СЕЙВ!', 'Вратарь прочитал удар. По центру он достаёт почти всё — целься ближе к штанге и бей сильнее: мощный удар ему тяжелее парировать.');
+                finish('save', 'СЕЙВ!', 'Вблизи вратарь закрывает центр корпусом — уводи удар к штанге. Издалека наоборот: бей по центру и держи заряд на полную.');
           }
           if (ball.kind === 'shot' && ball.x > GOAL.x + 4) {
             if (ball.y > GOAL.top && ball.y < GOAL.bottom) {
@@ -12998,7 +13028,7 @@ function updateHUD() {
                       : pressure < 92
                         ? '<b>Пробел</b> — пас · <b>ЛКМ / K</b> — удар'
                         : laneClosed
-                          ? '<b>Линия закрыта</b> — смени фланг или сыграй в стенку'
+                          ? '<b>Линия закрыта</b> — смени фланг или отди пас назад'
                           : gameMode === 'attack' && scenario === 'odd' && defenders.length < 3
                             ? '<b>Вас больше</b> — тяни защитника на себя и <b>Пробел</b> в свободного'
                             : soloDuel
@@ -13526,11 +13556,21 @@ function updateHUD() {
           ctx.stroke();
           ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, TAU); ctx.fill();
           if (hero.charging) {
-            ctx.strokeStyle = '#ff4c3e';
-            ctx.lineWidth = 4;
+            // Честный порог пробоя: скорость против 970, посчитанная так же,
+            // как в releaseShot (прокачка удара и «огненный» удар).
+            const armed = heroShotBreakSpeed(hero.charge) > 970;
+            ctx.strokeStyle = armed ? '#ccff33' : '#ff4c3e';
+            ctx.lineWidth = armed ? 6 : 4;
             ctx.beginPath();
             ctx.arc(0, 0, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * hero.charge);
             ctx.stroke();
+            if (armed) {
+              ctx.fillStyle = '#ccff33';
+              ctx.font = '700 13px Oswald, system-ui';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'alphabetic';
+              ctx.fillText('ПРОБОЙ', 0, -(r + 18));
+            }
           }
           ctx.restore();
         }

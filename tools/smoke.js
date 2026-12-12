@@ -348,6 +348,44 @@ async function main() {
       ' / club ' + out.moods.club + ' · vol ' + out.finalVol;
   });
 
+  check('T10 · честные подсказки и механика момента (шаги 1–4)', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    // Тексты: новые подсказки на месте, старые вводящие в заблуждение — нет.
+    assert(src.includes('Линия уже не оставляет времени'), 'нет новой подсказки про подкат');
+    assert(src.includes('Вблизи вратарь закрывает центр корпусом'), 'нет новой подсказки про сейв');
+    assert(src.includes('бей раньше, как только он пошёл навстречу'), 'нет новой подсказки claimNote');
+    assert(src.includes('Защитник перекрыл линию'), 'нет новой подсказки про линию паса');
+    assert(!src.includes('Красная линия вспыхивает за мгновение до выпада'),
+      'осталась ложная подсказка про красную линию подката');
+    assert(!src.includes('Защитник прочитал направление передачи. Перед пасом'),
+      'осталась старая фраза про стенку в подсказке паса');
+    assert(!src.includes('Бей раньше или уводи мяч в сторону от его броска'),
+      'осталась старая фраза claimNote');
+    // Порог пробоя: полный заряд проходит 970 при любой прокачке,
+    // половина — никогда (max lv5 даёт 930 без огненного удара).
+    const brk = JSON.parse(evalIn('JSON.stringify([heroShotBreakSpeed(.5), heroShotBreakSpeed(1)])'));
+    assert(brk[0] < 970, 'ползаряда не должен проходить порог: ' + brk[0]);
+    assert(brk[1] > 970, 'полный заряд должен проходить порог: ' + brk[1]);
+    // Вратарь: ушёл за него или отстал дальше 96 — обыгран; перед ним — нет.
+    const b = JSON.parse(evalIn('JSON.stringify([' +
+      'keeperBeatenValue({x:1150,y:360},{x:1140,y:360}),' +
+      'keeperBeatenValue({x:1100,y:360},{x:1140,y:360}),' +
+      'keeperBeatenValue({x:980,y:360},{x:1140,y:360})])'));
+    assert(b[0] > 0, 'ушёл за вратарем → должен быть обыгран: ' + b[0]);
+    assert(b[1] === 0, 'стоит перед вратарем → не обыгран: ' + b[1]);
+    assert(b[2] > 0, 'отстал дальше 96 → обыгран: ' + b[2]);
+    // Блокирующий: ближе к бьющему — раньше вступает в эпизод.
+    const r = JSON.parse(evalIn('JSON.stringify([' +
+      '+blockReactDelay({x:0,y:0},{x:60,y:0},.13).toFixed(3),' +
+      '+blockReactDelay({x:0,y:0},{x:300,y:0},.13).toFixed(3)])'));
+    assert(r[0] < r[1], 'ближний реагирует раньше: ' + r.join('/'));
+    assert(Math.abs(r[1] - .13) < .001, 'дальний 300px — полная задержка: ' + r[1]);
+    return 'тексты ок · порог ' + brk[0].toFixed(0) + '/' + brk[1].toFixed(0) +
+      ' · beaten ' + b.join('/') + ' · react ' + r.join('/');
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
