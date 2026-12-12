@@ -486,6 +486,34 @@ async function main() {
     return 'забегание к x=' + out.setup.run + ', приём на x=' + out.x + ' (' + out.steps + ' шагов)';
   });
 
+  check('T14 · эпизод «Второй мяч»: старт свободным отскоком, герой ближе всех', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    assert(src.includes('data-scenario="anticipate"'), 'нет кнопки сценария anticipate');
+    assert(src.includes("anticipate: 'Второй мяч:"), 'нет SCENARIO_LEAD.anticipate');
+    assert(src.includes("anticipate: '74-я минута · второй мяч'"), 'нет EPISODE_TAG.anticipate');
+    const out = JSON.parse(evalIn(`(() => {
+      gameMode = 'attack'; scenario = 'anticipate'; reset();
+      const dh = dist(ball, hero);
+      const dd = defenders.map(d => Math.round(dist(ball, d)));
+      const dm = teammates.map(m => Math.round(dist(ball, m)));
+      return JSON.stringify({
+        timeLeft, defs: defenders.length,
+        loose: ball.kind === 'loose', noOwner: !ball.owner,
+        x: Math.round(ball.x), vx: ball.vx,
+        dh: Math.round(dh), dd, dm
+      });
+    })()`));
+    assert(out.timeLeft === 9, 'timeLeft: ' + out.timeLeft);
+    assert(out.defs === 2, 'защитников должно быть 2: ' + out.defs);
+    assert(out.loose && out.noOwner, 'мяч не свободный: ' + JSON.stringify(out));
+    assert(out.x === 1010 && out.vx === -70, 'старт отскока: x=' + out.x + ' vx=' + out.vx);
+    assert(out.dh < Math.min(...out.dd), 'герой не ближе защитников: ' + JSON.stringify(out));
+    assert(out.dh < Math.min(...out.dm), 'герой ближе партнёров: ' + JSON.stringify(out));
+    return 'loose x=' + out.x + ' · герой ' + out.dh + 'px · защитники ' + out.dd.join('/');
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));

@@ -5251,6 +5251,7 @@
               <button data-scenario="solo">Один на один<small>дуэль с вратарём</small></button>
               <button data-scenario="wall">Стенка<small>пас и рывок</small></button>
               <button data-scenario="through">Вразрез<small>пас в бег</small></button>
+              <button data-scenario="anticipate">Второй мяч<small>кто первый</small></button>
             </div>
           </div>
           <div class="difficulty-label">Соперник</div>
@@ -10305,8 +10306,39 @@
           defenders[1].aiRole = 'cover';
           defenders[2].aiRole = 'press';
           defenders.forEach((d, i) => { d.tackleCooldown = .95 + i * .2; });
+        } else if (scenario === 'anticipate') {
+          // Второй мяч: свободный отскок в штрафной — никто не владеет
+          // мячом. Герой ближе всех к точке отскока, но запас мал:
+          // кто первый среагирует, тот и играет.
+          timeLeft = 9;
+          defenders.length = 2;
+          placePlayer(hero, 868, 452);
+          placePlayer(teammates[0], 768, 214);
+          placePlayer(teammates[1], 700, 540);
+          teammates[0].targetX = 940; teammates[0].targetY = 300;
+          teammates[1].targetX = 930; teammates[1].targetY = 450;
+          placePlayer(defenders[0], 956, 178);
+          placePlayer(defenders[1], 948, 542);
+          defenders[0].aiRole = 'press';
+          defenders[1].aiRole = 'press';
+          defenders.forEach((d, i) => { d.tackleCooldown = .7 + i * .2; });
         }
-        giveBall(hero);
+        if (scenario === 'anticipate') {
+          // Отскок после заблокированного удара: мяч свободен, оседает
+          // на месте — путь к нему решает всё.
+          ball.owner = null;
+          ball.kind = 'loose';
+          ball.cross = false;
+          ball.fireShot = false;
+          ball.receiver = null;
+          ball.x = 1010; ball.y = 356;
+          ball.px = ball.x; ball.py = ball.y;
+          ball.vx = -70; ball.vy = 0;
+          ball.flight = 0;
+          ball.lastTouch = null;
+        } else {
+          giveBall(hero);
+        }
       }
 
       // Общая подготовка стандарта: все замирают до удара.
@@ -11077,7 +11109,7 @@
       }
 
       const EPISODE_TAG = {
-        attack: { counter: '74-я минута · контратака', odd: '74-я минута · выход три в два', block: '74-я минута · позиционная атака', flank: '74-я минута · атака флангом', solo: '74-я минута · один на один', wall: '74-я минута · стенка', through: '74-я минута · вразрез' },
+        attack: { counter: '74-я минута · контратака', odd: '74-я минута · выход три в два', block: '74-я минута · позиционная атака', flank: '74-я минута · атака флангом', solo: '74-я минута · один на один', wall: '74-я минута · стенка', through: '74-я минута · вразрез', anticipate: '74-я минута · второй мяч' },
         corner: '90+2-я минута · угловой',
         freekick: '88-я минута · штрафной · вид от игрока',
         penalty: '90+4-я минута · пенальти · вид от игрока',
@@ -19416,7 +19448,8 @@ function updateHUD() {
         flank: 'Мяч на фланге: внутри закрыто, партнёр идёт на забегание, в штрафной ждут подачу.',
         solo: 'Один на один: линия отрезана пасом, впереди только вратарь. Он выйдет сокращать угол и бросится в ноги — бей раньше, пока створ открыт, или уводи мяч в сторону и катай в пустые.',
         wall: 'Стенка: пас партнёру, рывок мимо защитника и возврат — играй вдвоём. Линия возврата откроется, только когда оторвёшься от press-защитника.',
-        through: 'Вразрез: партнёр уходит за спину линии обороны. Отдавай в бег — рано, и защитник прочитает передачу; поздно, и вратарь выйдет на мяч.'
+        through: 'Вразрез: партнёр уходит за спину линии обороны. Отдавай в бег — рано, и защитник прочитает передачу; поздно, и вратарь выйдет на мяч.',
+        anticipate: 'Второй мяч: отскок в штрафной, мяч свободен. Беги к точке отскока заранее — кто первый подбежал, тот и играет; ждать, куда полетит, поздно.'
       };
 
       const MODE_INFO = {
