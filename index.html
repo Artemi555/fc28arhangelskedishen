@@ -710,6 +710,7 @@
     .difficulty { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(5px, 1.1cqh, 8px); }
     .difficulty.modes { grid-template-columns: repeat(4, 1fr); }
     .difficulty.modes.five { grid-template-columns: repeat(5, 1fr); }
+    .difficulty.modes.six { grid-template-columns: repeat(3, 1fr); }
     .difficulty.modes.five button { font-size: clamp(10.5px, 1.7cqh, 12.5px); padding-left: 4px; padding-right: 4px; }
     .difficulty.modes.five button small { font-size: clamp(8px, 1.3cqh, 10px); }
     .difficulty.modes button { min-height: clamp(34px, 6.8cqh, 52px); font-size: clamp(12px, 1.9cqh, 14px); }
@@ -5243,12 +5244,13 @@
           </div>
           <div class="mode-block" id="scenarioBlock">
             <div class="difficulty-label">Сценарий</div>
-            <div class="difficulty modes five" id="scenarios">
+            <div class="difficulty modes six" id="scenarios">
               <button data-scenario="counter" class="active">Контратака<small>быстрый отрыв</small></button>
               <button data-scenario="odd">Трое в двоих<small>3 в 2, большинство</small></button>
               <button data-scenario="block">Низкий блок<small>плотная оборона</small></button>
               <button data-scenario="flank">Фланг<small>проход по бровке</small></button>
               <button data-scenario="solo">Один на один<small>дуэль с вратарём</small></button>
+              <button data-scenario="wall">Стенка<small>пас и рывок</small></button>
             </div>
           </div>
           <div class="difficulty-label">Соперник</div>
@@ -10269,6 +10271,23 @@
           placePlayer(defenders[0], 818, 222);
           placePlayer(defenders[1], 876, 356);
           placePlayer(defenders[2], 964, 452);
+        } else if (scenario === 'wall') {
+          // Стенка: пас партнёру, рывок мимо защитника, возврат — удар.
+          // Решение играется вдвоём: линия паса открывается только после
+          // того, как герой оторвался от press-защитника.
+          timeLeft = 18;
+          placePlayer(hero, 742, 398);
+          placePlayer(teammates[0], 934, 292);
+          placePlayer(teammates[1], 664, 522);
+          teammates[0].targetX = 986; teammates[0].targetY = 268;
+          teammates[1].targetX = 940; teammates[1].targetY = 470;
+          placePlayer(defenders[0], 848, 356);
+          placePlayer(defenders[1], 886, 474);
+          placePlayer(defenders[2], 764, 236);
+          defenders[0].aiRole = 'press';
+          defenders[1].aiRole = 'cover';
+          defenders[2].aiRole = 'lane';
+          defenders.forEach((d, i) => { d.tackleCooldown = 1.05 + i * .18; });
         }
         giveBall(hero);
       }
@@ -11041,7 +11060,7 @@
       }
 
       const EPISODE_TAG = {
-        attack: { counter: '74-я минута · контратака', odd: '74-я минута · выход три в два', block: '74-я минута · позиционная атака', flank: '74-я минута · атака флангом', solo: '74-я минута · один на один' },
+        attack: { counter: '74-я минута · контратака', odd: '74-я минута · выход три в два', block: '74-я минута · позиционная атака', flank: '74-я минута · атака флангом', solo: '74-я минута · один на один', wall: '74-я минута · стенка' },
         corner: '90+2-я минута · угловой',
         freekick: '88-я минута · штрафной · вид от игрока',
         penalty: '90+4-я минута · пенальти · вид от игрока',
@@ -11722,7 +11741,12 @@
                 mateOpen = Math.min(...defenders.map(d => dist(d, other))) > 56;
               }
               const matePassReady = !!other && !other.frozen && mate.cooldown <= 0 && mateLane && mateOpen;
-              if ((mate.x > 930 - 11 * trained && laneClear && keeperClear && angleOk) ||
+              // Стенка: в этом сценарии партнёр возвращает мяч герою, как
+              // только линия расчистилась — комбинация важнее ведения.
+              if (scenario === 'wall' && mate.cooldown <= 0 && heroLane &&
+                  hero.x > mate.x - 360) {
+                passBall(mate, hero);
+              } else if ((mate.x > 930 - 11 * trained && laneClear && keeperClear && angleOk) ||
                   (keeperOut && mate.x > 884 - 9 * trained && laneClear && angleOk) || timeLeft < 2.2) {
                 releaseShot(mate, .7);
               } else if (matePassReady && (pressure >= 100 || other.x > mate.x + 40 || !heroLane)) {
@@ -19364,7 +19388,8 @@ function updateHUD() {
         odd: 'Трое против двоих и вратаря. Тяни защитника на себя и отдавай свободному — большинство живёт пару секунд.',
         block: 'Низкий блок: трое стоят плотно у штрафной. Время есть — вытащи одного из линии и бей в просвет.',
         flank: 'Мяч на фланге: внутри закрыто, партнёр идёт на забегание, в штрафной ждут подачу.',
-        solo: 'Один на один: линия отрезана пасом, впереди только вратарь. Он выйдет сокращать угол и бросится в ноги — бей раньше, пока створ открыт, или уводи мяч в сторону и катай в пустые.'
+        solo: 'Один на один: линия отрезана пасом, впереди только вратарь. Он выйдет сокращать угол и бросится в ноги — бей раньше, пока створ открыт, или уводи мяч в сторону и катай в пустые.',
+        wall: 'Стенка: пас партнёру, рывок мимо защитника и возврат — играй вдвоём. Линия возврата откроется, только когда оторвёшься от press-защитника.'
       };
 
       const MODE_INFO = {

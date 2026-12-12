@@ -421,6 +421,37 @@ async function main() {
     return 'замах прочитан readY=' + out.readY + ', duelBias=' + out.bias;
   });
 
+  check('T12 · эпизод «Стенка»: расстановка и возврат паса партнёром', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    assert(src.includes('data-scenario="wall"'), 'нет кнопки сценария wall');
+    assert(src.includes("wall: 'Стенка:"), 'нет SCENARIO_LEAD.wall');
+    assert(src.includes("wall: '74-я минута · стенка'"), 'нет EPISODE_TAG.wall');
+    const out = JSON.parse(evalIn(`(() => {
+      gameMode = 'attack'; scenario = 'wall'; reset();
+      const setup = { timeLeft, defs: defenders.length, owner: ball.owner === hero };
+      // Партнёр с мячом, герой оторвался — линия возврата чистая.
+      const m0 = teammates[0], m1 = teammates[1];
+      ball.owner = m0; ball.kind = 'dribble'; ball.receiver = null;
+      m0.x = 934; m0.y = 292; m0.aiThink = 0; m0.holdTime = 0; m0.cooldown = 0;
+      m0.frozen = false; m0.crossRun = null;
+      m1.x = 664; m1.y = 522; m1.frozen = false;
+      hero.x = 1000; hero.y = 330;
+      defenders.forEach((d, i) => {
+        d.x = 620 + i * 36; d.y = 110 + i * 170;
+        d.stun = 0; d.tackleState = 'normal'; d.tackleCooldown = 2;
+      });
+      keeper.x = 1150; keeper.y = 360;
+      updateTeammates(0.016);
+      return JSON.stringify({ setup, kind: ball.kind, toHero: ball.receiver === hero });
+    })()`));
+    assert(out.setup.timeLeft === 18, 'timeLeft: ' + out.setup.timeLeft);
+    assert(out.setup.defs === 3 && out.setup.owner, 'расстановка: ' + JSON.stringify(out.setup));
+    assert(out.kind === 'pass' && out.toHero, 'партнёр не вернул мяч герою: ' + JSON.stringify(out));
+    return 'timeLeft 18 · возврат ' + out.kind + ' → герою';
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
