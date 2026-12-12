@@ -69,7 +69,8 @@ def check_script_syntax() -> bool:
 
 def check_asset_refs() -> bool:
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    refs = sorted(set(re.findall(r"assets/[A-Za-z0-9_./-]+", html)))
+    # Ссылки-префиксы («assets/x/» для динамических сборок путей) — не файлы.
+    refs = sorted({r for r in re.findall(r"assets/[A-Za-z0-9_./-]+", html) if not r.endswith("/")})
     missing = [ref for ref in refs if not (ROOT / ref).is_file()]
     if missing:
         for ref in missing:

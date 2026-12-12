@@ -396,6 +396,63 @@
       border-color: var(--acid);
       background: var(--acid);
     }
+    #playerButton.music-button { right: 174px; }
+    .music-player {
+      position: absolute;
+      top: 70px;
+      right: 18px;
+      z-index: 9;
+      width: min(274px, calc(100% - 36px));
+      padding: 10px 12px 12px;
+      border: 1px solid var(--line);
+      background: rgba(6, 9, 13, .97);
+      color: var(--ink);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+    }
+    .music-player.hidden { display: none; }
+    .mp-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; }
+    .mp-num { font: 800 11px/1 ui-monospace, 'Cascadia Mono', monospace; color: var(--acid); letter-spacing: .06em; }
+    .mp-meta { display: flex; flex-direction: column; min-width: 0; }
+    .mp-meta b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mp-meta span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+    .mp-controls { display: flex; gap: 6px; margin-bottom: 8px; }
+    .mp-controls button {
+      flex: 1;
+      height: 30px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .04);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mp-controls button:hover { border-color: var(--acid); color: var(--acid); }
+    .mp-controls .mp-play { flex: 1.4; }
+    .mp-controls button.on { background: var(--acid); border-color: var(--acid); color: #05070a; }
+    .mp-volume { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+    .mp-volume input { flex: 1; accent-color: var(--acid); }
+    .mp-list { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+    .mp-list button {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      padding: 4px 6px;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .mp-list button:hover { background: rgba(255, 255, 255, .06); }
+    .mp-list button.current { background: rgba(190, 255, 0, .14); color: var(--acid); }
+    .mp-list .mp-idx { font: 700 10px/1 ui-monospace, 'Cascadia Mono', monospace; color: var(--muted); min-width: 18px; }
+    .mp-list .mp-style { margin-left: auto; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    /* Плеер прячется под оверлеями — как и кнопки звука. */
+    .game-frame:has(.overlay:not(.hidden)) .music-player,
+    .game-frame:has(#clubOverlay:not(.hidden)) .music-player,
+    body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .music-player { opacity: 0; pointer-events: none; visibility: hidden; }
     .bottom-hud {
       position: absolute;
       left: 20px;
@@ -998,6 +1055,9 @@
 
     .ceremony-card { text-align: center; width: min(640px, 94%); }
     .ceremony-card canvas { display: block; width: clamp(140px, 30cqh, 270px); height: clamp(150px, 33cqh, 290px); margin: clamp(2px, .8cqh, 8px) auto 0; }
+    .ceremony-card canvas[hidden] { display: none; }
+    .ceremony-card .ceremony-art { display: block; width: min(100%, 560px); max-height: clamp(160px, 40cqh, 340px); object-fit: cover; object-position: center 30%; border-radius: 14px; margin: clamp(2px, .8cqh, 8px) auto 0; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 18px 44px rgba(0,0,0,.45); }
+    .ceremony-card .ceremony-art[hidden] { display: none; }
     .ceremony-card .lead { margin-top: 2px; }
     .ceremony-dots { margin-top: 6px; color: var(--muted); font-family: var(--display); font-size: clamp(9px, 1.5cqh, 12px); letter-spacing: .3em; }
 
@@ -1461,6 +1521,8 @@
       .sound-button { right: 9px; }
       .music-button { right: 48px; }
       .pause-button { right: 87px; }
+      #playerButton.music-button { right: 126px; }
+      .music-player { top: 50px; right: 9px; width: min(274px, calc(100% - 18px)); }
       .bottom-hud { left: 10px; right: 10px; bottom: 10px; gap: 10px; }
       .condition { width: 150px; padding: 8px 10px; }
       .condition-row { margin-bottom: 5px; font-size: 9px; }
@@ -2197,6 +2259,36 @@
     .club-gift-card span { display:block; min-height:2.4em; margin:3px 0; color:var(--muted); font-size:8px; line-height:1.3; }
     .club-gift-card button { width:100%; padding:5px 4px; border:1px solid rgba(204,255,51,.4); background:rgba(204,255,51,.04); color:var(--acid); cursor:pointer; font-family:var(--display); font-size:8px; font-weight:700; }
     .club-gift-card button:disabled { border-color:var(--line); color:var(--muted); cursor:default; }
+    .club-fun-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+    .club-fun-card { display:flex; flex-direction:column; gap:5px; padding:9px; border:1px solid var(--line); background:rgba(255,255,255,.025); }
+    .club-fun-card b { color:var(--ink); font-family:var(--display); font-size:9px; letter-spacing:.1em; text-transform:uppercase; }
+    .club-fun-card p { margin:0; color:var(--muted); font-size:8px; line-height:1.4; }
+    .club-fun-meta { min-height:1em; color:var(--sky); font-size:8px; }
+    .club-fun-btn { margin-top:auto; padding:6px 8px; border:1px solid rgba(204,255,51,.4); background:rgba(204,255,51,.04); color:var(--acid); cursor:pointer; font-family:var(--display); font-size:8px; font-weight:700; }
+    .club-fun-btn:disabled { border-color:var(--line); color:var(--muted); cursor:default; }
+    .club-fun-stage { margin-top:9px; padding:10px; border:1px solid rgba(204,255,51,.3); background:rgba(8,13,20,.72); }
+    .club-fun-stage.hidden { display:none; }
+    .club-fun-stage h4 { margin:0 0 6px; color:var(--ink); font-family:var(--display); font-size:10px; letter-spacing:.1em; text-transform:uppercase; }
+    .club-fun-line { min-height:1.4em; margin:0 0 7px; color:var(--sky); font-size:9px; line-height:1.45; }
+    .club-fun-answers { display:grid; gap:5px; }
+    .club-fun-answers button { padding:6px 8px; border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--ink-2); cursor:pointer; font-size:9px; text-align:left; }
+    .club-fun-answers button:disabled { cursor:default; }
+    .club-fun-answers button.is-right { border-color:rgba(204,255,51,.5); color:var(--acid); }
+    .club-fun-answers button.is-wrong { border-color:rgba(255,76,62,.55); color:#ff8a7a; }
+    .club-fun-row { display:flex; gap:6px; flex-wrap:wrap; }
+    .club-karaoke-track { position:relative; height:26px; margin:8px 0; border:1px solid var(--line); background:rgba(255,255,255,.03); overflow:hidden; }
+    .club-karaoke-zone { position:absolute; top:0; bottom:0; background:rgba(204,255,51,.16); border-left:1px solid rgba(204,255,51,.5); border-right:1px solid rgba(204,255,51,.5); }
+    .club-karaoke-marker { position:absolute; top:0; bottom:0; width:2px; background:var(--hot); }
+    .club-foos-score { margin:4px 0 6px; color:var(--ink); font-family:var(--display); font-size:16px; font-weight:700; letter-spacing:.14em; }
+    .club-foos-choices { display:flex; gap:5px; flex-wrap:wrap; }
+    .club-foos-choices button { padding:6px 9px; border:1px solid rgba(204,255,51,.4); background:rgba(204,255,51,.04); color:var(--acid); cursor:pointer; font-family:var(--display); font-size:8px; font-weight:700; }
+    #clubEventOverlay { z-index:20; }
+    .club-event-card { display:grid; gap:10px; width:min(680px,92vw); padding:16px; border:1px solid rgba(204,255,51,.3); background:#0a1018; }
+    .club-event-card h2 { margin:0; color:var(--ink); font-family:var(--display); font-size:clamp(14px,2.4vw,20px); letter-spacing:.06em; text-transform:uppercase; }
+    .club-event-art { border:1px solid var(--line); overflow:hidden; }
+    .club-event-art img { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; }
+    .club-event-quote { margin:0; color:var(--ink-2); font-size:clamp(10px,1.6vh,13px); line-height:1.55; }
+    .club-event-card .club-fun-btn { margin-top:0; }
     .club-relationship-note { min-height:1.1em; margin:5px 0 0; color:var(--sky); font-size:9px; line-height:1.35; }
     .club-note { min-height:1.4em; margin:5px 0 8px; color:var(--sky); font-size:10px; }
     .club-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; max-height:none; margin:0; overflow:visible; }
@@ -2392,6 +2484,7 @@
       .club-social-actions { gap:4px; }
       .club-social-btn { padding:6px 4px; font-size:7px; letter-spacing:.04em; }
       .club-gift-picker { grid-template-columns:1fr; }
+      .club-fun-grid { grid-template-columns:1fr; }
       .club-gift-card { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px; align-items:center; }
       .club-gift-card span { grid-column:1; min-height:0; }
       .club-gift-card button { grid-column:2; grid-row:1/3; min-width:76px; }
@@ -4626,6 +4719,25 @@
 
       <button class="pause-button" id="pauseButton" title="Пауза (P)" aria-label="Пауза">Ⅱ</button>
       <button class="music-button" id="musicButton" title="Выключить музыку (M)" aria-label="Выключить музыку">♪</button>
+      <button class="music-button" id="playerButton" title="Музыкальный плеер" aria-label="Музыкальный плеер">♫</button>
+      <div class="music-player hidden" id="musicPlayer" role="dialog" aria-label="Музыкальный плеер">
+        <div class="mp-head">
+          <span class="mp-num" id="mpNum">1/20</span>
+          <div class="mp-meta">
+            <b id="mpTitle">—</b>
+            <span id="mpStyle">—</span>
+          </div>
+        </div>
+        <div class="mp-controls">
+          <button id="mpPrev" title="Предыдущий трек" aria-label="Предыдущий трек">⏮</button>
+          <button id="mpPlay" class="mp-play" title="Пауза" aria-label="Пауза">⏸</button>
+          <button id="mpNext" title="Следующий трек" aria-label="Следующий трек">⏭</button>
+          <button id="mpShuffle" title="Перемешать" aria-label="Перемешать" aria-pressed="false">⇄</button>
+          <button id="mpAuto" title="Авто-подбор под игру" aria-label="Авто-подбор под игру" aria-pressed="true">A</button>
+        </div>
+        <label class="mp-volume">Громкость <input type="range" id="mpVolume" min="0" max="100" step="1" aria-label="Громкость музыки"></label>
+        <div class="mp-list" id="mpList" role="listbox" aria-label="Список треков"></div>
+      </div>
       <button class="sound-button" id="soundButton" title="Выключить звук" aria-label="Выключить звук">⌁</button>
 
       <div class="overlay" id="startOverlay" aria-label="Главное меню FC 28">
@@ -4955,6 +5067,7 @@
       <div class="club-service-actions">
         <button type="button" class="club-service-option" id="clubServiceShopButton" data-club-view="shop"><b>БАР</b><small>вечер · покупки</small></button>
         <button type="button" class="club-service-option" id="clubServiceLedgerButton" data-club-view="ledger"><b>КАССА</b><small>баланс · движения</small></button>
+        <button type="button" class="club-service-option" id="clubServiceFunButton" data-club-view="fun"><b>РАЗВЛЕЧЕНИЯ</b><small>спор · караоке · футбол</small></button>
       </div>
     </div>
   </div>
@@ -4992,11 +5105,13 @@
                   <div class="club-social-actions">
                     <button class="club-social-btn flirt" id="clubFlirtButton">Лёгкий флирт <small id="clubFlirtState">один раз за вечер</small></button>
                     <button class="club-social-btn" id="clubGiftToggle" aria-expanded="false">Подарок <small>общая касса карьеры</small></button>
+                    <button class="club-social-btn drink" id="clubDrinkToggle" aria-expanded="false">Напиток <small id="clubDrinkState">один за вечер</small></button>
                     <button class="club-social-btn date" id="clubDateButton">Предложить свидание <small id="clubDateButtonState">позже</small></button>
                     <button class="club-social-btn invite" id="clubInviteButton">Позвать на матч <small>позже</small></button>
                     <button class="club-social-btn apology hidden" id="clubApologyButton">Извиниться <small id="clubApologyState">поговорить</small></button>
                   </div>
                   <div class="club-gift-picker hidden" id="clubGiftPicker"></div>
+                  <div class="club-gift-picker hidden" id="clubDrinkPicker"></div>
                   <p class="club-relationship-note" id="clubRelationshipNote" aria-live="polite"></p>
                 </div>
               </div>
@@ -5013,6 +5128,31 @@
               <div class="club-ledger-card"><span>ПОСЛЕДНИЕ ДВИЖЕНИЯ</span><div id="clubLedger"></div></div>
               <p class="club-ledger-explain">Столик и вечеринки могут поднять настрой на матч. Подарки списываются из тех же рублей, что заработаны в карьере.</p>
             </section>
+          <section class="club-pane hidden" id="clubFunPane" data-club-pane="fun">
+              <div class="club-pane-head"><div><span class="club-kicker">Развлечения вечера</span><p>Спор о тактике с Раей, караоке и настольный футбол. Каждая активность — одно действие вечера.</p></div><div class="club-pane-head-actions"><div class="club-cycle" id="clubFunState">три активности</div><button type="button" class="club-back" data-club-view="guests">← К сцене</button></div></div>
+              <div class="club-fun-grid">
+                <article class="club-fun-card"><b>Спор о тактике</b><p>Три вопроса Рае о том, как читать игру. Верные ответы — доверие и симпатия.</p><div class="club-fun-meta" id="clubQuizMeta"></div><button type="button" class="club-fun-btn" id="clubQuizStart">Начать спор · 1 действие</button></article>
+                <article class="club-fun-card"><b>Караоке</b><p>Три куплета под бит: попадай по ноте вовремя. Точность — приз из кассы.</p><div class="club-fun-meta" id="clubKaraokeMeta"></div><button type="button" class="club-fun-btn" id="clubKaraokeStart">К микрофону · 400 ₽ · 1 действие</button></article>
+                <article class="club-fun-card"><b>Настольный футбол</b><p>Матч до пяти против тиммейта: держи свою зону и ищи чужую.</p><div class="club-fun-meta" id="clubFoosMeta"></div><button type="button" class="club-fun-btn" id="clubFoosStart">Бросить вызов · 300 ₽ · 1 действие</button></article>
+              </div>
+              <div class="club-fun-stage hidden" id="clubQuizStage">
+                <h4 id="clubQuizTitle">Вопрос 1/3</h4>
+                <p class="club-fun-line" id="clubQuizLine"></p>
+                <div class="club-fun-answers" id="clubQuizAnswers"></div>
+              </div>
+              <div class="club-fun-stage hidden" id="clubKaraokeStage">
+                <h4 id="clubKaraokeTitle">Караоке · раунд 1/3</h4>
+                <p class="club-fun-line" id="clubKaraokeLine"></p>
+                <div class="club-karaoke-track" id="clubKaraokeTrack"><div class="club-karaoke-zone" id="clubKaraokeZone"></div><div class="club-karaoke-marker" id="clubKaraokeMarker"></div></div>
+                <div class="club-fun-row"><button type="button" class="club-fun-btn" id="clubKaraokeHit">Ударить по ноте</button></div>
+              </div>
+              <div class="club-fun-stage hidden" id="clubFoosStage">
+                <h4 id="clubFoosTitle">Настольный футбол</h4>
+                <div class="club-foos-score"><span id="clubFoosScore">0 : 0</span></div>
+                <p class="club-fun-line" id="clubFoosLine"></p>
+                <div class="club-foos-choices" id="clubFoosChoices"></div>
+              </div>
+            </section>
           
   
 </main>
@@ -5028,6 +5168,16 @@
           <p class="club-cutscene-quote" id="clubCutsceneQuote"></p>
           <p class="club-cutscene-impact" id="clubCutsceneImpact"></p>
           <button class="primary" id="clubCutsceneContinue">Продолжить&nbsp; →</button>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="clubEventOverlay" role="dialog" aria-modal="true" aria-labelledby="clubEventTitle">
+        <div class="card club-event-card">
+          <p class="eyebrow" id="clubEventEyebrow">СЛУЧАЙ ВЕЧЕРА</p>
+          <h2 id="clubEventTitle"></h2>
+          <div class="club-event-art"><img id="clubEventImage" alt="" /></div>
+          <p class="club-event-quote" id="clubEventQuote"></p>
+          <div class="club-fun-row" id="clubEventActions"></div>
         </div>
       </div>
 
@@ -5162,12 +5312,15 @@
           </div>
           <div class="mode-block" id="scenarioBlock">
             <div class="difficulty-label">Сценарий</div>
-            <div class="difficulty modes five" id="scenarios">
+            <div class="difficulty modes" id="scenarios">
               <button data-scenario="counter" class="active">Контратака<small>быстрый отрыв</small></button>
               <button data-scenario="odd">Трое в двоих<small>3 в 2, большинство</small></button>
               <button data-scenario="block">Низкий блок<small>плотная оборона</small></button>
               <button data-scenario="flank">Фланг<small>проход по бровке</small></button>
               <button data-scenario="solo">Один на один<small>дуэль с вратарём</small></button>
+              <button data-scenario="wall">Стенка<small>пас и рывок</small></button>
+              <button data-scenario="through">Вразрез<small>пас в бег</small></button>
+              <button data-scenario="anticipate">Второй мяч<small>кто первый</small></button>
             </div>
           </div>
           <div class="difficulty-label">Соперник</div>
@@ -5464,6 +5617,7 @@
         <div class="card ceremony-card">
           <p class="eyebrow" id="ceremonyEyebrow">Церемония награждения</p>
           <h2 id="ceremonyTitle">Сезон закрыт</h2>
+          <img class="ceremony-art" id="ceremonyArt" alt="" hidden />
           <canvas id="ceremonyStage" width="300" height="300"></canvas>
           <p class="lead" id="ceremonyLead">Награда едет в витрину.</p>
           <p class="ceremony-dots" id="ceremonyDots"></p>
@@ -5487,6 +5641,7 @@
   <script src="js/league-rules.js"></script>
   <script src="js/save-rules.js"></script>
   <script src="js/cup-charts.js"></script>
+  <script src="js/music-tracks.js"></script>
   <script>
     (() => {
       'use strict';
@@ -5982,6 +6137,22 @@
           done: 'Ложа закреплена за клубом.' }
       ];
 
+      // ——— Барная карта: микро-действия вместо крупных подарков ———
+      // Мягкие напитки не добавляют похмелье и поднимают репутацию бара,
+      // крепкие дают больше комфорта, но +1 к тяжёлым эпизодам.
+      const CLUB_DRINKS = [
+        { id: 'water', name: 'Вода с лимоном', price: 150, comfort: 2, soft: true },
+        { id: 'coffee', name: 'Кофе', price: 250, comfort: 2, soft: true },
+        { id: 'tea', name: 'Чай с имбирём', price: 300, comfort: 2, soft: true },
+        { id: 'beer', name: 'Пиво', price: 450, comfort: 3, strong: true },
+        { id: 'cocktail', name: 'Коктейль', price: 750, comfort: 4, strong: true }
+      ];
+      const CLUB_FAVORITE_DRINK = Object.freeze({
+        raya: 'beer', lina: 'coffee', vlada: 'tea',
+        nika: 'cocktail', elina: 'water', kira: 'coffee',
+        mika: 'cocktail', valentina: 'tea'
+      });
+
       const CLUB_ROOM2_ART = Object.freeze({
         background: 'assets/bar-zazhigalka-room2-seated-background.png',
         arrow: 'assets/ui/club-room-arrow.svg',
@@ -6365,6 +6536,10 @@
       let clubCurrentView = 'guests';
       let clubSelectedGuestId = null;
       let clubGiftPickerOpen = false;
+      let clubDrinkPickerOpen = false;
+      let clubQuizState = null;     // { round, score, feedback, questions }
+      let clubKaraokeState = null;  // { round, hits, zoneStart, zoneWidth, marker, lastTs, running }
+      let clubFoosState = null;     // { my, foe, foeName, picks, line }
       let clubAdminTouchActivationAt = -Infinity;
       let clubCutsceneGuestId = null;
       let clubCutsceneAfter = null;
@@ -6571,7 +6746,7 @@
           lastMutualPromptNight: -1, lastRomancePromptNight: -1, kissed: false,
           roomActs: { night: -1, kiss: -1, game300: -1, otkup: -1 },
           spentOn: 0, elinaLuxuryGiftGiven: false,
-          needsApology: false, lastApologyNight: -1
+          needsApology: false, lastApologyNight: -1, drinkNight: -1
         };
       }
 
@@ -6599,6 +6774,7 @@
         out.lastCheckInNight = Number.isFinite(value.lastCheckInNight) ? clamp(Math.round(value.lastCheckInNight), 0, 1000000) : 0;
         out.lastContactNight = Number.isFinite(value.lastContactNight) ? clamp(Math.round(value.lastContactNight), 0, currentNight) : currentNight;
         out.lastFlirtNight = Number.isFinite(value.lastFlirtNight) ? Math.max(-1, Math.round(value.lastFlirtNight)) : -1;
+        out.drinkNight = Number.isFinite(value.drinkNight) ? Math.round(value.drinkNight) : -1;
         out.dateStage = Number.isFinite(value.dateStage) ? clamp(Math.round(value.dateStage), 0, 3) : 0;
         out.datePending = !!value.datePending && out.dateStage < 3;
         out.lastDateNight = Number.isFinite(value.lastDateNight) ? Math.max(-1, Math.round(value.lastDateNight)) : -1;
@@ -6649,7 +6825,11 @@
       }
 
       function clubNormalize(c) {
-        const out = { card: false, dj: false, vip: false, vipRoomUnlocked: false, nights: 0, mom: 0, hang: 0, spent: 0, visits: 0, night: 0, giftCycle: null, guests: {} };
+        const out = { card: false, dj: false, vip: false, vipRoomUnlocked: false, nights: 0, mom: 0, hang: 0, spent: 0, visits: 0, night: 0, giftCycle: null, guests: {},
+          actions: 3, rep: 0, lastOutcome: null, outcomeShown: false,
+          eventNight: -1, eventKind: null, eventResolved: true,
+          karaokeNight: -1, foosNight: -1, quizNight: -1,
+          foosWins: 0, foosLosses: 0, karaokeBest: 0 };
         if (c && typeof c === 'object') {
           out.card = !!c.card; out.dj = !!c.dj; out.vip = !!c.vip; out.vipRoomUnlocked = !!c.vipRoomUnlocked;
           out.nights = Number.isFinite(c.nights) ? clamp(Math.round(c.nights), 0, 9) : 0;
@@ -6659,6 +6839,19 @@
           out.visits = Number.isFinite(c.visits) ? Math.max(0, Math.round(c.visits)) : 0;
           out.night = Number.isFinite(c.night) ? clamp(Math.round(c.night), 0, 1000000) : 0;
           out.giftCycle = Number.isFinite(c.giftCycle) ? Math.max(0, Math.round(c.giftCycle)) : null;
+          out.actions = Number.isFinite(c.actions) ? clamp(Math.round(c.actions), 0, 4) : 3;
+          out.rep = Number.isFinite(c.rep) ? clamp(Math.round(c.rep), 0, 100) : 0;
+          out.lastOutcome = ['win', 'draw', 'loss'].includes(c.lastOutcome) ? c.lastOutcome : null;
+          out.outcomeShown = !!c.outcomeShown;
+          out.eventNight = Number.isFinite(c.eventNight) ? Math.round(c.eventNight) : -1;
+          out.eventKind = ['concert', 'press', 'team'].includes(c.eventKind) ? c.eventKind : null;
+          out.eventResolved = c.eventResolved !== false;
+          out.karaokeNight = Number.isFinite(c.karaokeNight) ? Math.round(c.karaokeNight) : -1;
+          out.foosNight = Number.isFinite(c.foosNight) ? Math.round(c.foosNight) : -1;
+          out.quizNight = Number.isFinite(c.quizNight) ? Math.round(c.quizNight) : -1;
+          out.foosWins = Number.isFinite(c.foosWins) ? Math.max(0, Math.round(c.foosWins)) : 0;
+          out.foosLosses = Number.isFinite(c.foosLosses) ? Math.max(0, Math.round(c.foosLosses)) : 0;
+          out.karaokeBest = Number.isFinite(c.karaokeBest) ? clamp(Math.round(c.karaokeBest), 0, 3) : 0;
         }
         for (const guest of CLUB_GUESTS) {
           const saved = c && c.guests && typeof c.guests === 'object' ? c.guests[guest.id] : null;
@@ -6974,12 +7167,13 @@
       }
 
       function clubSetView(view) {
+        if (clubKaraokeState && view !== 'fun') clubKaraokeState.running = false;
         if (view === 'guests') {
           clubShowGuestList();
           $('clubAdminServiceButton').focus({ preventScroll:true });
           return;
         }
-        if (!['shop', 'ledger'].includes(view)) return;
+        if (!['shop', 'ledger', 'fun'].includes(view)) return;
         clubServiceMenuClose(false);
         clubCurrentView = view;
         clubSelectedGuestId = null;
@@ -6990,7 +7184,8 @@
           button.setAttribute('aria-selected', active ? 'true' : 'false');
         });
         clubShowPane(view);
-        const backButton = document.querySelector('#club' + (view === 'shop' ? 'Shop' : 'Ledger') + 'Pane [data-club-view="guests"]');
+        if (view === 'fun') clubRenderFun();
+        const backButton = document.querySelector('#club' + ({ shop: 'Shop', ledger: 'Ledger', fun: 'Fun' }[view]) + 'Pane [data-club-view=\"guests\"]');
         if (backButton) backButton.focus({ preventScroll:true });
       }
 
@@ -7001,6 +7196,7 @@
         clubSelectedGuestId = id;
         clubCurrentView = 'guests';
         clubGiftPickerOpen = false;
+        clubDrinkPickerOpen = false;
         document.querySelectorAll('[data-club-view]').forEach(button => {
           const active = button.dataset.clubView === 'guests';
           button.classList.toggle('active', active);
@@ -7083,9 +7279,10 @@
         }
 
         const currentNight = clubState().night;
+        const noActions = clubState().actions <= 0;
         const progress = clubRefreshRelationshipProgress(relation);
         const flirtButton = $('clubFlirtButton');
-        flirtButton.disabled = !!gate || !progress.pleasant || relation.datePending || relation.lastFlirtNight === currentNight;
+        flirtButton.disabled = !!gate || !progress.pleasant || relation.datePending || relation.lastFlirtNight === currentNight || noActions;
         $('clubFlirtState').textContent = gate ? 'сначала выполните условие'
           : relation.datePending ? 'сейчас идёт встреча'
           : !progress.pleasant ? 'сначала познакомьтесь'
@@ -7093,13 +7290,13 @@
           : 'один раз за вечер';
         const giftToggle = $('clubGiftToggle');
         if (gate && !gate.allowGifts) clubGiftPickerOpen = false;
-        giftToggle.disabled = relation.datePending || (!!gate && !gate.allowGifts);
+        giftToggle.disabled = relation.datePending || (!!gate && !gate.allowGifts) || noActions;
         giftToggle.setAttribute('aria-expanded', clubGiftPickerOpen ? 'true' : 'false');
         giftToggle.querySelector('small').textContent = gate && gate.kind === 'elina-spend'
           ? 'на Элину · ' + moneyFormat(relation.spentOn) + ' / ' + moneyFormat(CLUB_ELINA_SPEND_GATE)
           : 'общая касса · ' + clubGiftRefreshText();
         const matchButton = $('clubInviteButton');
-        matchButton.disabled = !!gate || relation.datePending || relation.invited || !clubMeetsMatchRequirement(relation);
+        matchButton.disabled = !!gate || relation.datePending || relation.invited || !clubMeetsMatchRequirement(relation) || noActions;
         matchButton.querySelector('small').textContent = gate ? 'сначала выполните условие'
           : relation.datePending ? 'сейчас идёт встреча'
           : relation.invited ? 'она ждёт ближайший матч'
@@ -7110,7 +7307,7 @@
         const dateButton = $('clubDateButton');
         const req = relation.dateStage < CLUB_DATE_REQUIREMENTS.length ? clubDateRequirement(relation.dateStage) : null;
         const dateReady = !!req && clubMeetsDateRequirement(relation, req);
-        dateButton.disabled = !!gate || relation.datePending || !req || relation.lastDateNight === currentNight || !dateReady;
+        dateButton.disabled = !!gate || relation.datePending || !req || relation.lastDateNight === currentNight || !dateReady || noActions;
         $('clubDateButtonState').textContent = gate ? 'сначала выполните условие'
           : relation.datePending ? 'сейчас идёт встреча'
           : !req ? 'все встречи завершены'
@@ -7134,8 +7331,90 @@
           const buttonLabel = given ? 'Уже подарен' : poor ? 'Не хватает · ' + moneyFormat(gift.price - profile.money) : 'Подарить · ' + moneyFormat(gift.price);
           return '<article class="club-gift-card"><b>' + clubEscapeHTML(gift.name) + '</b>' +
             '<span>' + clubEscapeHTML(gift.desc) + '</span>' +
-            '<button data-club-gift="' + gift.id + '"' + (given || poor || relation.datePending || (!!gate && !gate.allowGifts) ? ' disabled' : '') + '>' + buttonLabel + '</button></article>';
+            '<button data-club-gift="' + gift.id + '"' + (given || poor || relation.datePending || (!!gate && !gate.allowGifts) || noActions ? ' disabled' : '') + '>' + buttonLabel + '</button></article>';
         }).join('');
+        // Барная карта: напиток как микро-действие — один за вечер на гостью.
+        const drankTonight = relation.drinkNight === currentNight;
+        if (drankTonight || relation.datePending) clubDrinkPickerOpen = false;
+        const drinkToggle = $('clubDrinkToggle');
+        drinkToggle.disabled = !!gate || relation.datePending || drankTonight || noActions;
+        drinkToggle.setAttribute('aria-expanded', clubDrinkPickerOpen ? 'true' : 'false');
+        drinkToggle.querySelector('small').textContent = drankTonight ? 'уже заказан'
+          : noActions ? 'вечер заканчивается'
+          : 'один за вечер · от ' + moneyFormat(clubDrinkPrice(CLUB_DRINKS[0]));
+        const drinkPicker = $('clubDrinkPicker');
+        drinkPicker.classList.toggle('hidden', !clubDrinkPickerOpen);
+        drinkPicker.innerHTML = CLUB_DRINKS.map(drink => {
+          const price = clubDrinkPrice(drink);
+          const fav = CLUB_FAVORITE_DRINK[guest.id] === drink.id;
+          const poor = profile.money < price;
+          const label = (drink.strong ? 'Крепкий · ' : 'Мягкий · ') + moneyFormat(price);
+          const effect = drink.strong
+            ? 'Комфорт +' + drink.comfort + ' · +1 к похмелью'
+            : 'Комфорт +' + drink.comfort + ' · без похмелья';
+          return '<article class="club-gift-card"><b>' + clubEscapeHTML(drink.name) + (fav ? ' · её' : '') + '</b>' +
+            '<span>' + effect + (fav ? ' · любимый напиток: +1 к симпатии' : '') + '</span>' +
+            '<button data-club-drink="' + drink.id + '"' + (poor || drankTonight || noActions ? ' disabled' : '') + '>' + (poor ? 'Не хватает' : label) + '</button></article>';
+        }).join('');
+      }
+
+      // ——— Вечер: действия, репутация бара, атмосфера после матча ———
+      function clubActionsMax() { return clubRepStatus().key === 'legend' ? 4 : 3; }
+      function clubSpendAction() {
+        const c = clubState();
+        if (c.actions <= 0) {
+          clubRender('Вечер заканчивается: действий больше не осталось. Можно посмотреть бар и кассу.');
+          return false;
+        }
+        c.actions--;
+        return true;
+      }
+      function clubRepStatus() {
+        const rep = clubState().rep;
+        return rep >= 70 ? { key: 'legend', label: 'легенда вечера' }
+          : rep >= 40 ? { key: 'regular', label: 'свой человек' }
+          : rep >= 15 ? { key: 'known', label: 'знакомый' }
+          : { key: 'new', label: 'новичок' };
+      }
+      function clubRepAdd(n) {
+        const c = clubState();
+        const before = c.rep;
+        c.rep = clamp(c.rep + n, 0, 100);
+        return c.rep - before;
+      }
+      function clubDrinkPrice(drink) {
+        const c = clubState();
+        let price = drink.price;
+        if (c.card) price = Math.round(price * .9);
+        if (clubRepStatus().key !== 'new') price = Math.round(price * .9);
+        return price;
+      }
+      // Победа наполняет зал, поражение делает его тихим. Применяется
+      // один раз — на первом визите после матча.
+      function clubAtmosphereApply() {
+        const c = clubState();
+        c.atmosphereLine = '';
+        if (!c.lastOutcome || c.outcomeShown) return;
+        c.outcomeShown = true;
+        if (c.lastOutcome === 'win') {
+          for (const guest of CLUB_GUESTS) {
+            const r = clubGuestState(guest.id);
+            if (['hurt', 'guarded', 'displeased'].includes(r.emotion)) continue;
+            r.score = clamp(r.score + 1, 0, 100);
+            r.comfort = clamp(r.comfort + 1, 0, 100);
+            r.lastContactNight = c.night;
+          }
+          clubRepAdd(2);
+          c.atmosphereLine = 'Бар полон после победы: настроение поднялось у всех.';
+        } else if (c.lastOutcome === 'loss') {
+          for (const guest of CLUB_GUESTS) {
+            const r = clubGuestState(guest.id);
+            if (['hurt', 'guarded', 'displeased'].includes(r.emotion)) continue;
+            r.comfort = clamp(r.comfort + 2, 0, 100);
+            r.lastContactNight = c.night;
+          }
+          c.atmosphereLine = 'Тихий угол после поражения: здесь слушают лучше, чем советуют.';
+        }
       }
 
       function clubPrice(item) {
@@ -7209,6 +7488,9 @@
         if (c.card) state.push('карта гостя');
         if (c.dj) state.push('свой трек');
         if (c.hang > 0) state.push('тяжёлых эпизодов: ' + c.hang);
+        if (c.atmosphereLine) state.push(c.lastOutcome === 'win' ? 'бар полон после победы' : 'тихий угол после поражения');
+        state.push('действий вечера: ' + c.actions + '/' + clubActionsMax());
+        state.push('репутация: ' + clubRepStatus().label + ' · ' + c.rep);
         $('clubState').textContent = state.length ? state.join(' · ') : 'пока без планов';
         $('clubCycle').textContent = 'Вечер ' + c.night + ' · разговоры и встречи';
         $('clubList').innerHTML = CLUB_ITEMS.map(item => {
@@ -7246,6 +7528,7 @@
         const current = clubCurrentScene(guest, relation);
         const option = current.scene && current.scene.options[index];
         if (!option || current.type === 'locked') return;
+        if (!clubSpendAction()) return;
         const effect = clubEffectForOption(option);
         clubApplyEffect(relation, effect);
         if (current.type === 'story' || current.type === 'checkin') {
@@ -7318,6 +7601,7 @@
         const relation = clubGuestState(guest.id);
         if (clubGuestGate(guest, relation) || !clubRefreshRelationshipProgress(relation).pleasant ||
             relation.datePending || relation.lastFlirtNight === c.night) return;
+        if (!clubSpendAction()) return;
         relation.lastFlirtNight = c.night;
         relation.flirts++;
         let effect, line;
@@ -7343,6 +7627,49 @@
         clubRender(relation.note);
       }
 
+      // Напиток из барной карты: микро-действие, одно на гостью за вечер.
+      function clubDrink(id) {
+        const guest = CLUB_GUESTS.find(item => item.id === clubSelectedGuestId);
+        const drink = CLUB_DRINKS.find(item => item.id === id);
+        if (!guest || !drink) return;
+        const relation = clubGuestState(guest.id);
+        const gate = clubGuestGate(guest, relation);
+        if (gate && !gate.allowGifts) return;
+        if (relation.datePending || relation.drinkNight === clubState().night) return;
+        if (!clubSpendAction()) return;
+        const price = clubDrinkPrice(drink);
+        if (!moneySpend(price, CLUB.name + ' · напиток ' + drink.name.toLowerCase())) {
+          clubRender('В общей кассе не хватает ' + moneyFormat(price - profile.money) + '.');
+          return;
+        }
+        const c = clubState();
+        c.spent += price;
+        c.visits++;
+        relation.spentOn = Math.min(1000000000, relation.spentOn + price);
+        relation.drinkNight = c.night;
+        relation.lastContactNight = c.night;
+        const fav = CLUB_FAVORITE_DRINK[guest.id] === drink.id;
+        const soft = !!drink.soft;
+        const comfort = drink.comfort + (fav ? 1 : 0) + (clubRepStatus().key === 'regular' ? 1 : 0);
+        relation.comfort = clamp(relation.comfort + comfort, 0, 100);
+        if (fav) relation.score = clamp(relation.score + 1, 0, 100);
+        if (soft) clubRepAdd(1);
+        let hangNote = '';
+        if (drink.strong) {
+          c.hang = Math.min(9, c.hang + 1);
+          hangNote = ' +1 к похмелью.';
+        }
+        relation.line = fav
+          ? guest.name + ' узнаёт свой напиток: «Значит, ты слушал. Это уже не случайность».'
+          : guest.name + ' берёт ' + drink.name.toLowerCase() + ' и наконец выдыхает: «Вот теперь можно поговорить».';
+        relation.note = 'Напиток «' + drink.name + '» · −' + moneyFormat(price) + ' · комфорт +' + comfort + '.' + hangNote;
+        profileSave();
+        clubDrinkPickerOpen = false;
+        hubSync();
+        sfx('whistle');
+        clubRender(relation.note);
+      }
+
       function clubGift(id) {
         const guest = CLUB_GUESTS.find(item => item.id === clubSelectedGuestId);
         const gift = CLUB_GIFTS.find(item => item.id === id);
@@ -7355,6 +7682,7 @@
         const luxuryGift = gift.id === CLUB_ELINA_LUXURY_GIFT_ID;
         const alreadyGiven = luxuryGift ? relation.elinaLuxuryGiftGiven : relation.gifts.includes(gift.id);
         if (relation.datePending || alreadyGiven) return;
+        if (!clubSpendAction()) return;
         if (!moneySpend(gift.price, CLUB.name + ' · подарок ' + gift.name.toLowerCase())) {
           clubRender('В общей кассе не хватает ' + moneyFormat(gift.price - profile.money) + '.');
           return;
@@ -7400,6 +7728,7 @@
         if (!guest) return;
         const relation = clubGuestState(guest.id);
         if (clubGuestGate(guest, relation) || relation.datePending || relation.invited || !clubMeetsMatchRequirement(relation)) return;
+        if (!clubSpendAction()) return;
         clubApplyEffect(relation, { affinity: 6, trust: 4, comfort: 3, emotion: 'warm' });
         relation.invited = true;
         relation.line = guest.inviteReply;
@@ -7417,6 +7746,7 @@
         const relation = clubGuestState(guest.id);
         const requirement = relation.dateStage < CLUB_DATE_REQUIREMENTS.length ? clubDateRequirement(relation.dateStage) : null;
         if (clubGuestGate(guest, relation) || !requirement || relation.datePending || relation.lastDateNight === c.night || !clubMeetsDateRequirement(relation, requirement)) return;
+        if (!clubSpendAction()) return;
         const date = guest.dates[relation.dateStage];
         relation.datePending = true;
         relation.lastDateNight = c.night;
@@ -7443,6 +7773,11 @@
           outcome = ourPen > theirPen ? 'win' : 'loss';
         }
         let touched = false;
+        // Атмосфера зала на следующий визит: победа полонит бар,
+        // поражение оставляет тихий угол.
+        const resolveClub = clubState();
+        resolveClub.lastOutcome = outcome;
+        resolveClub.outcomeShown = false;
         for (const guest of CLUB_GUESTS) {
           const relation = clubGuestState(guest.id);
           if (!relation.invited) continue;
@@ -7499,6 +7834,392 @@
         clubRender(relation.note);
       }
 
+      // ——— Развлечения вечера: викторина, караоке, настольный футбол ———
+      const CLUB_QUIZ_POOL = [
+        { q: 'Соперник жмёт твоих центральных без мяча. Что важнее в такой момент?', a: ['Разрывать линию офсайда как можно раньше', 'Держать дистанцию и не звать мяч, пока рядом опекун', 'Идти в контратаку даже без шанса'], c: 1 },
+        { q: 'Твой форвард уходит в широкую зону. Что это открывает?', a: ['Пространство в центре для разреза', 'Ничего, если никто не поддерживает', 'Только пас назад'], c: 0 },
+        { q: 'Как читать защитника в один-на-один?', a: ['Смотреть на его бёдра, а не на ноги', 'Смотреть только на мяч', 'Ждать, пока он сам упадёт'], c: 0 },
+        { q: 'Когда выгоднее отдавать разрезной пас?', a: ['Когда партнёр уже за спиной у защиты', 'Когда все стоят лицом к тебе', 'Когда мяч горит'], c: 0 },
+        { q: 'Что важнее при прессинге в высоком блоке?', a: ['Один игрок бежит, остальные ждут', 'Синхронный выход всей линии', 'Вратарь играет на поле'], c: 1 },
+        { q: 'Счёт 1:0, десять минут до конца. Как играть?', a: ['Сразу забивать второй', 'Держать мяч и не рисковать разрывами', 'Всей командой уходить в оборону'], c: 1 },
+        { q: 'Как обыграть прессинг соперника?', a: ['Выбросом через всю арену', 'Короткими пасами и разворотом', 'Ударами вверх наугад'], c: 1 },
+        { q: 'Что делает настоящий капитан в разрыве игры?', a: ['Кричит на судью', 'Стягивает команду и меняет темп', 'Стоит и ждёт'], c: 1 },
+        { q: 'Когда вратарю выгоднее выходить?', a: ['Когда нападающий уже поднял голову', 'Когда мяч ещё у опорника', 'Никогда'], c: 0 },
+        { q: 'Как удержать перевес в компенсированное время?', a: ['Розыгрыш у углового флага', 'Спокойный ввод от вратаря и контроль мяча', 'Случайный удар вверх'], c: 1 }
+      ];
+      const CLUB_FOOS_FORMATIONS = [
+        { id: '242', name: '2-4-2', beats: '33' },
+        { id: '33', name: '3-3', beats: '122' },
+        { id: '122', name: '1-2-2', beats: '242' }
+      ];
+
+      function clubRenderFun() {
+        const c = clubState();
+        const night = c.night;
+        if (clubKaraokeState && !clubKaraokeState.running) {
+          clubKaraokeState.running = true;
+          clubKaraokeLoop();
+        }
+        $('clubFunState').textContent = 'действий: ' + c.actions + '/' + clubActionsMax();
+        const quizDone = c.quizNight === night;
+        $('clubQuizMeta').textContent = quizDone ? 'сегодня спор уже был' : '3 вопроса · 1 действие · доверие Рае';
+        $('clubQuizStart').disabled = quizDone || c.actions <= 0;
+        $('clubQuizStart').textContent = quizDone ? 'Сегодня уже спорили' : 'Начать спор · 1 действие';
+        const karaokeDone = c.karaokeNight === night;
+        $('clubKaraokeMeta').textContent = (karaokeDone ? 'сегодня уже пели' : '3 раунда · приз до 600 ₽') +
+          (c.karaokeBest ? ' · лучший: ' + c.karaokeBest + '/3' : '');
+        $('clubKaraokeStart').disabled = karaokeDone || c.actions <= 0 || profile.money < 400;
+        $('clubKaraokeStart').textContent = karaokeDone ? 'Сегодня уже пели'
+          : c.actions <= 0 ? 'вечер заканчивается'
+          : profile.money < 400 ? 'Не хватает 400 ₽'
+          : 'К микрофону · 400 ₽ · 1 действие';
+        const foosDone = c.foosNight === night;
+        $('clubFoosMeta').textContent = (foosDone ? 'сегодня матч уже был' : 'до пяти голов · 300 ₽') +
+          (c.foosWins + c.foosLosses ? ' · ' + c.foosWins + ' побед / ' + c.foosLosses + ' поражений' : '');
+        $('clubFoosStart').disabled = foosDone || c.actions <= 0 || profile.money < 300;
+        $('clubFoosStart').textContent = foosDone ? 'Сегодня уже играли'
+          : c.actions <= 0 ? 'вечер заканчивается'
+          : profile.money < 300 ? 'Не хватает 300 ₽'
+          : 'Бросить вызов · 300 ₽ · 1 действие';
+      }
+
+      // ——— Спор о тактике: викторина с Раей ———
+      function clubQuizStart() {
+        const c = clubState();
+        const raya = CLUB_GUESTS.find(item => item.id === 'raya');
+        const relation = clubGuestState('raya');
+        if (!raya) return;
+        if (c.quizNight === c.night) { clubRender('Сегодня спор о тактике уже был.'); return; }
+        if (clubGuestGate(raya, relation)) { clubRender('Рая сейчас не в настроении спорить — сначала сними напряжение.'); return; }
+        if (!clubSpendAction()) return;
+        c.quizNight = c.night;
+        clubQuizState = {
+          round: 0, score: 0, feedback: null,
+          questions: [...CLUB_QUIZ_POOL].sort(() => Math.random() - .5).slice(0, 3)
+        };
+        profileSave();
+        clubRenderFun();
+        clubQuizRender();
+      }
+      function clubQuizRender() {
+        const stage = $('clubQuizStage');
+        if (!clubQuizState) { stage.classList.add('hidden'); return; }
+        stage.classList.remove('hidden');
+        const state = clubQuizState;
+        const q = state.questions[state.round];
+        $('clubQuizTitle').textContent = 'Вопрос ' + (state.round + 1) + '/3 · верных: ' + state.score;
+        $('clubQuizLine').textContent = state.feedback || q.q;
+        $('clubQuizAnswers').innerHTML = q.a.map((answer, index) => {
+          const cls = index === q.c ? ' class="is-right"'
+            : state.feedback && index === state.answered ? ' class="is-wrong"' : '';
+          const disabled = state.feedback ? ' disabled' : '';
+          return '<button type="button" data-quiz-answer="' + index + '"' + cls + disabled + '>' + clubEscapeHTML(answer) + '</button>';
+        }).join('') + (state.feedback
+          ? '<button type="button" class="club-fun-btn" data-quiz-next="1">' + (state.round + 1 >= 3 ? 'Итог' : 'Дальше') + '</button>'
+          : '');
+      }
+      function clubQuizAnswer(index) {
+        if (!clubQuizState || clubQuizState.feedback) return;
+        const state = clubQuizState;
+        const q = state.questions[state.round];
+        const right = index === q.c;
+        if (right) state.score++;
+        state.answered = index;
+        state.feedback = right
+          ? 'Верно. Рае нравится, когда ты думаешь раньше неё.'
+          : 'Неверно. Рая фыркает: «Посмотрим, как ты это на поле прочитаешь».';
+        clubQuizRender();
+      }
+      function clubQuizNext() {
+        const state = clubQuizState;
+        if (!state || !state.feedback) return;
+        state.round++;
+        state.feedback = null;
+        if (state.round >= 3) { clubQuizFinish(); return; }
+        clubQuizRender();
+      }
+      function clubQuizFinish() {
+        const state = clubQuizState;
+        clubQuizState = null;
+        $('clubQuizStage').classList.add('hidden');
+        const score = state ? state.score : 0;
+        const relation = clubGuestState('raya');
+        let note;
+        if (score === 3) {
+          clubApplyEffect(relation, { trust: 4, affinity: 3, comfort: 2, emotion: 'warm' });
+          clubRepAdd(1);
+          note = 'Идеальный спор, 3/3: Рае — доверие +4, симпатия +3, комфорт +2, репутация +1.';
+        } else if (score === 2) {
+          clubApplyEffect(relation, { trust: 1, comfort: 1 });
+          note = '2/3 — Рае зачла: доверие +1, комфорт +1.';
+        } else {
+          clubApplyEffect(relation, { comfort: -1 });
+          note = score + '/3 — Рае честно разводит руками: «Ещё почитай мой разбор».';
+        }
+        relation.line = 'Рая всё ещё спорит, но уже с уважением: «Ладно, ты не лузер».';
+        relation.note = note;
+        profileSave();
+        clubRenderFun();
+        clubRender(note);
+      }
+
+      // ——— Караоке: попадай по ноте в зелёную зону ———
+      function clubKaraokeStart() {
+        const c = clubState();
+        if (c.karaokeNight === c.night) { clubRender('Сегодня караоке уже было.'); return; }
+        if (!clubSpendAction()) return;
+        if (!moneySpend(400, CLUB.name + ' · караоке')) {
+          c.actions++;
+          clubRender('В общей кассе не хватает 400 ₽ на караоке.');
+          return;
+        }
+        c.spent += 400;
+        c.visits++;
+        c.karaokeNight = c.night;
+        clubKaraokeState = {
+          round: 0, hits: 0, zoneStart: 36, zoneWidth: 24,
+          marker: 0, lastTs: 0, running: true, note: 'Бей по ноте, когда маркер внутри зелёной зоны.'
+        };
+        profileSave();
+        clubRenderFun();
+        clubKaraokeRender();
+        clubKaraokeLoop();
+      }
+      function clubKaraokeLoop() {
+        const state = clubKaraokeState;
+        if (!state || !state.running) return;
+        const step = ts => {
+          const s = clubKaraokeState;
+          if (!s || !s.running) return;
+          if (!s.lastTs) s.lastTs = ts;
+          const dt = Math.min(64, ts - s.lastTs);
+          s.lastTs = ts;
+          s.marker += dt * 0.06;
+          if (s.marker > 100) s.marker = 0;
+          const markerEl = $('clubKaraokeMarker');
+          if (markerEl) markerEl.style.left = s.marker + '%';
+          s.raf = requestAnimationFrame(step);
+        };
+        state.raf = requestAnimationFrame(step);
+      }
+      function clubKaraokeRender() {
+        const state = clubKaraokeState;
+        const stage = $('clubKaraokeStage');
+        if (!state) { stage.classList.add('hidden'); return; }
+        stage.classList.remove('hidden');
+        $('clubKaraokeTitle').textContent = 'Караоке · раунд ' + Math.min(3, state.round + 1) + '/3 · попал: ' + state.hits;
+        $('clubKaraokeLine').textContent = state.note || '';
+        $('clubKaraokeZone').style.left = state.zoneStart + '%';
+        $('clubKaraokeZone').style.width = state.zoneWidth + '%';
+        $('clubKaraokeMarker').style.left = state.marker + '%';
+        $('clubKaraokeHit').disabled = false;
+      }
+      function clubKaraokeHit() {
+        const state = clubKaraokeState;
+        if (!state) return;
+        const inZone = state.marker >= state.zoneStart && state.marker <= state.zoneStart + state.zoneWidth;
+        if (inZone) state.hits++;
+        state.round++;
+        if (state.round >= 3) { clubKaraokeFinish(); return; }
+        state.zoneStart = 8 + Math.round(Math.random() * 60);
+        state.zoneWidth = 20 + Math.round(Math.random() * 8);
+        state.marker = 0;
+        state.lastTs = 0;
+        state.note = inZone ? 'В точку! Публика в восторге.' : 'Мимо ноты — Рае прикрывает уши.';
+        clubKaraokeRender();
+      }
+      function clubKaraokeFinish() {
+        const state = clubKaraokeState;
+        clubKaraokeState = null;
+        $('clubKaraokeStage').classList.add('hidden');
+        const c = clubState();
+        const hits = state ? state.hits : 0;
+        c.karaokeBest = Math.max(c.karaokeBest, hits);
+        let prize = 0; let momGain = 0; let note;
+        if (hits === 3) { prize = 600; momGain = 3; note = 'Идеально в трёх раундах: +600 ₽ в кассу, настроение +3.'; }
+        else if (hits === 2) { prize = 300; note = 'Два из трёх — +300 ₽, зал аплодирует.'; }
+        else if (hits === 1) { prize = 100; note = 'Одна нота из трёх: +100 ₽, но публика честна.'; }
+        else note = 'Ни одной — Рае аплодирует из вежливости. В другой раз повезёт.';
+        if (prize) moneyAdd(prize, CLUB.name + ' · караоке');
+        if (momGain) { c.mom = clamp(c.mom + momGain, 0, 40); c.nights = Math.max(c.nights, 1); }
+        profileSave();
+        clubRenderFun();
+        clubRender(note);
+      }
+
+      // ——— Настольный футбол: матч до пяти против тиммейта ———
+      function clubFoosStart() {
+        const c = clubState();
+        if (c.foosNight === c.night) { clubRender('Сегодня настолка уже была.'); return; }
+        if (!clubSpendAction()) return;
+        if (!moneySpend(300, CLUB.name + ' · настольный футбол')) {
+          c.actions++;
+          clubRender('В общей кассе не хватает 300 ₽ на настолку.');
+          return;
+        }
+        c.spent += 300;
+        c.visits++;
+        c.foosNight = c.night;
+        const mateKeys = SQUAD_DEFAULT.filter(key => key !== 'hero');
+        const foeKey = mateKeys[Math.floor(Math.random() * mateKeys.length)];
+        clubFoosState = {
+          my: 0, foe: 0, foeName: SQUAD_BY_KEY[foeKey] ? SQUAD_BY_KEY[foeKey].short : 'тиммейт',
+          picks: [], note: 'Схема решает: выбирай расстановку и читай соперника.'
+        };
+        profileSave();
+        clubRenderFun();
+        clubFoosRender();
+      }
+      function clubFoosRender() {
+        const state = clubFoosState;
+        const stage = $('clubFoosStage');
+        if (!state) { stage.classList.add('hidden'); return; }
+        stage.classList.remove('hidden');
+        $('clubFoosTitle').textContent = 'Настольный футбол · ты против ' + state.foeName;
+        $('clubFoosScore').textContent = state.my + ' : ' + state.foe;
+        $('clubFoosLine').textContent = state.note || '';
+        $('clubFoosChoices').innerHTML = CLUB_FOOS_FORMATIONS.map(formation =>
+          '<button type="button" data-foos-pick="' + formation.id + '">' + formation.name + '</button>'
+        ).join('');
+      }
+      function clubFoosPick(id) {
+        const state = clubFoosState;
+        if (!state) return;
+        const my = CLUB_FOOS_FORMATIONS.find(item => item.id === id);
+        if (!my) return;
+        // Соперник учится: третий раз одну схему — читает её в 70% случаев.
+        const repeated = state.picks.length >= 2 &&
+          state.picks[state.picks.length - 1] === id && state.picks[state.picks.length - 2] === id;
+        let foe;
+        if (repeated && Math.random() < .7) foe = CLUB_FOOS_FORMATIONS.find(item => item.beats === my.id);
+        else foe = CLUB_FOOS_FORMATIONS[Math.floor(Math.random() * CLUB_FOOS_FORMATIONS.length)];
+        state.picks.push(id);
+        const advantage = my.beats === foe.id ? 1 : foe.beats === my.id ? -1 : 0;
+        const goal = Math.random() < .5 + .15 * advantage;
+        if (goal) state.my++; else state.foe++;
+        state.note = (goal ? 'Гол! ' : 'Не вышло: ') + my.name + ' против ' + foe.name +
+          (advantage > 0 ? ' — схема за тобой.' : advantage < 0 ? ' — соперник читал игру.' : ' — равный бой.');
+        if (state.my >= 5 || state.foe >= 5) clubFoosFinish();
+        else clubFoosRender();
+      }
+      function clubFoosFinish() {
+        const state = clubFoosState;
+        clubFoosState = null;
+        $('clubFoosStage').classList.add('hidden');
+        const c = clubState();
+        const won = state && state.my >= 5;
+        let note;
+        if (won) {
+          c.foosWins++;
+          c.mom = clamp(c.mom + 4, 0, 40);
+          c.nights = Math.max(c.nights, 1);
+          clubRepAdd(1);
+          note = 'Победа ' + state.my + ':' + state.foe + ' над ' + state.foeName + ': настроение +4, репутация +1.';
+        } else {
+          c.foosLosses++;
+          note = 'Поражение ' + state.my + ':' + state.foe + '. ' + state.foeName + ': «В следующий раз — на твоей стороне».';
+        }
+        profileSave();
+        clubRenderFun();
+        clubRender(note);
+      }
+
+      // ——— Случайные события вечера: концерт, пресса, команда ———
+      const CLUB_EVENTS = {
+        concert: {
+          eyebrow: 'СЛУЧАЙ ВЕЧЕРА · КОНЦЕРТ',
+          title: 'Маленькая сцена, большой вечер',
+          art: 'assets/club-event-concert.webp',
+          alt: 'живой концерт в баре «Зажигалка»',
+          quote: 'В баре внезапно играют живой сет: зал раскаляется, и все без исключения поднимаются со стульев. После такого на матч идут с улыбкой.',
+          action: 'continue', label: 'Погнали дальше'
+        },
+        press: {
+          eyebrow: 'СЛУЧАЙ ВЕЧЕРА · ПРЕССА',
+          title: '«Правда Северы» у дверей',
+          art: 'assets/club-event-press.webp',
+          alt: 'журналистка берёт интервью у входа в бар',
+          quote: 'Корреспондент ловит тебя у входа: «Правда Северы» готовит материал о «Зажигалке». Что скажешь — честно или уклончиво?',
+          action: 'press'
+        },
+        team: {
+          eyebrow: 'СЛУЧАЙ ВЕЧЕРА · КОМАНДА',
+          title: 'После тренировки',
+          art: 'assets/club-event-team.webp',
+          alt: 'тиммейты за столом в баре после тренировки',
+          quote: 'Тиммейты захаживают после тренировки и растягивают вечер: команда в хорошем настроении — это чувствуется и в раздевалке.',
+          action: 'continue', label: 'Зал в порядке'
+        }
+      };
+
+      function clubEventRoll() {
+        const c = clubState();
+        if (!c.eventResolved || c.eventNight === c.night) return;
+        if (Math.random() >= .4) return;
+        const kinds = ['concert', 'press', 'team'];
+        c.eventKind = kinds[Math.floor(Math.random() * kinds.length)];
+        c.eventNight = c.night;
+        c.eventResolved = false;
+        clubEventShow();
+      }
+      function clubEventShow() {
+        const c = clubState();
+        const event = CLUB_EVENTS[c.eventKind];
+        if (!event) { c.eventResolved = true; return; }
+        $('clubEventEyebrow').textContent = event.eyebrow;
+        $('clubEventTitle').textContent = event.title;
+        const image = $('clubEventImage');
+        image.src = event.art;
+        image.alt = event.alt;
+        $('clubEventQuote').textContent = event.quote;
+        $('clubEventActions').innerHTML = event.action === 'press'
+          ? '<button type="button" class="club-fun-btn" data-event-press="honest">Честно: «Зажигалка» — часть команды</button>' +
+            '<button type="button" class="club-fun-btn" data-event-press="evasive">Уклончиво: «Просто хороший зал»</button>'
+          : '<button type="button" class="club-fun-btn" data-event-continue="1">' + event.label + '</button>';
+        $('clubEventOverlay').classList.remove('hidden');
+      }
+      function clubEventFinish(note) {
+        const c = clubState();
+        c.eventResolved = true;
+        $('clubEventOverlay').classList.add('hidden');
+        profileSave();
+        hubSync();
+        if (note) clubRender(note);
+      }
+      function clubEventContinue() {
+        const c = clubState();
+        if (c.eventResolved) return;
+        if (c.eventKind === 'concert') {
+          for (const guest of CLUB_GUESTS) {
+            const relation = clubGuestState(guest.id);
+            relation.comfort = clamp(relation.comfort + 2, 0, 100);
+            relation.lastContactNight = c.night;
+          }
+          c.mom = clamp(c.mom + 2, 0, 40);
+          c.nights = Math.max(c.nights, 1);
+          clubRepAdd(2);
+          clubEventFinish('Концерт в «Зажигалке»: всем +2 комфорта, настроение +2, репутация +2.');
+        } else if (c.eventKind === 'team') {
+          c.mom = clamp(c.mom + 3, 0, 40);
+          c.nights = Math.max(c.nights, 1);
+          clubRepAdd(2);
+          clubEventFinish('Команда после тренировки: настроение +3, репутация +2.');
+        } else {
+          clubEventFinish('');
+        }
+      }
+      function clubEventPress(choice) {
+        const c = clubState();
+        if (c.eventResolved || c.eventKind !== 'press') return;
+        if (choice === 'honest') {
+          clubRepAdd(3);
+          clubEventFinish('Честный ответ «Правде Северы»: репутация +3.');
+        } else {
+          clubRepAdd(1);
+          clubEventFinish('Уклончивый ответ: репутация +1, но вопрос остался висеть.');
+        }
+      }
+
       function clubOpen() {
         clubServiceMenuClose(false);
         clubSceneSetRoom(1, false);
@@ -7508,6 +8229,9 @@
         const c = clubState();
         c.visits++;
         c.night = Math.min(1000000, c.night + 1);
+        c.actions = clubActionsMax();
+        clubRepAdd(1);
+        clubAtmosphereApply();
         clubCoolIdleRelationships();
         for (const guest of CLUB_GUESTS) {
           const relation = clubGuestState(guest.id);
@@ -7519,7 +8243,8 @@
         }
         profileSave();
         clubShowGuestList();
-        clubRender();
+        clubRender(c.atmosphereLine || undefined);
+        clubEventRoll();
         hubSync();
         musicSync(true);
         const pending = CLUB_GUESTS.find(item => clubGuestState(item.id).pendingCutscene);
@@ -8846,7 +9571,31 @@
           (enough ? '' : ' disabled') + '>' + squadEscape(label) + '</button></div>';
       }
       // Внешность героя — выбор из уже существующих спрайтов игры.
-      const HERO_LOOKS = Array.from(new Set(SQUAD_CATALOG.map(player => player.portrait).filter(Boolean)));
+      // Пул внешности: портреты каталога + спрайты из папки «Игроки и футболистки».
+      const HERO_LOOK_EXTRA = [
+        'assets/players/fc28-player-04.webp',
+        'assets/players/fc28-player-06.webp',
+        'assets/players/fc28-player-07.webp',
+        'assets/players/fc28-player-08.webp',
+        'assets/players/fc28-hero-10.webp',
+        'assets/players/fc28-player-11.webp',
+        'assets/players/fc28-player-21.webp',
+        'assets/players/fc28-krab-longhair.webp',
+        'assets/players/fc28-youth.webp',
+        'assets/players/fc28-krab-curly.webp',
+        'assets/players/fc28-krab-white-hair.webp',
+        'assets/players/fc28-krab-tall.webp',
+        'assets/players/fc28-krab-redhead.webp',
+        'assets/players/fc28-krab-neutral.webp',
+        'assets/players/fc28-krab-aura.webp',
+        'assets/players/fc28-krab-woman-11.webp',
+        'assets/players/fc28-barca-11.webp',
+        'assets/players/fc28-barca-17.webp',
+        'assets/players/fc28-barca-20.webp',
+        'assets/players/fc28-barca-30.webp',
+        'assets/players/fc28-barca-chiikawa.webp'
+      ];
+      const HERO_LOOKS = Array.from(new Set(SQUAD_CATALOG.map(player => player.portrait).filter(Boolean).concat(HERO_LOOK_EXTRA)));
       function heroLookCurrent() {
         return HERO_LOOKS.includes(profile.heroPortrait) ? profile.heroPortrait : 'assets/players/hero.webp';
       }
@@ -9504,6 +10253,17 @@
         kiss: 'Она принимает поцелуй и улыбается: «Это было хорошо».',
         night: 'Вы провели ночь вместе. Утро получилось тихим и тёплым.'
       };
+      // Арт ночи: кадры «на покрывале» для каждой из восьми девушек.
+      const PROFILE_ROOM_NIGHT_ART = Object.freeze({
+        raya: 'assets/club-cutscenes/night/raya.webp',
+        vlada: 'assets/club-cutscenes/night/vlada.webp',
+        lina: 'assets/club-cutscenes/night/lina.webp',
+        nika: 'assets/club-cutscenes/night/nika.webp',
+        elina: 'assets/club-cutscenes/night/elina.webp',
+        kira: 'assets/club-cutscenes/night/kira.webp',
+        mika: 'assets/club-cutscenes/night/mika.webp',
+        valentina: 'assets/club-cutscenes/night/valentina.webp'
+      });
 
       // Мини-игра «триста»: классический дворовый футбол. Один удар у каждого,
       // больше очков — победа; проигравший идёт в ворота (спрайт наказания).
@@ -9806,10 +10566,11 @@
         relation.line = text;
         relation.note = PROFILE_ROOM_ACT_NOTES[kind];
         const artBox = $('profileRoomActArt');
-        const artSrc = kind === 'kiss' && guest.cutscenes ? guest.cutscenes.kiss : null;
+        const artSrc = kind === 'kiss' && guest.cutscenes ? guest.cutscenes.kiss
+          : kind === 'night' ? PROFILE_ROOM_NIGHT_ART[guest.id] : null;
         if (artSrc) {
           artBox.src = artSrc;
-          artBox.alt = guest.name + ' · поцелуй';
+          artBox.alt = guest.name + (kind === 'kiss' ? ' · поцелуй' : ' · ночь');
           artBox.hidden = false;
         } else {
           artBox.hidden = true;
@@ -10150,8 +10911,73 @@
           placePlayer(defenders[0], 818, 222);
           placePlayer(defenders[1], 876, 356);
           placePlayer(defenders[2], 964, 452);
+        } else if (scenario === 'wall') {
+          // Стенка: пас партнёру, рывок мимо защитника, возврат — удар.
+          // Решение играется вдвоём: линия паса открывается только после
+          // того, как герой оторвался от press-защитника.
+          timeLeft = 18;
+          placePlayer(hero, 742, 398);
+          placePlayer(teammates[0], 934, 292);
+          placePlayer(teammates[1], 664, 522);
+          teammates[0].targetX = 986; teammates[0].targetY = 268;
+          teammates[1].targetX = 940; teammates[1].targetY = 470;
+          placePlayer(defenders[0], 848, 356);
+          placePlayer(defenders[1], 886, 474);
+          placePlayer(defenders[2], 764, 236);
+          defenders[0].aiRole = 'press';
+          defenders[1].aiRole = 'cover';
+          defenders[2].aiRole = 'lane';
+          defenders.forEach((d, i) => { d.tackleCooldown = 1.05 + i * .18; });
+        } else if (scenario === 'through') {
+          // Вразрез: линия обороны держит, партнёр уходит за спину —
+          // пас отдаётся в пространство, а не в ноги. Тайминг решает:
+          // рано — защитник читает сегмент, поздно — вратарь выходит.
+          timeLeft = 15;
+          placePlayer(hero, 686, 360);
+          placePlayer(teammates[0], 872, 332);
+          placePlayer(teammates[1], 706, 506);
+          teammates[0].targetX = 1096; teammates[0].targetY = 344;
+          teammates[1].targetX = 976; teammates[1].targetY = 466;
+          placePlayer(defenders[0], 904, 244);
+          placePlayer(defenders[1], 912, 474);
+          placePlayer(defenders[2], 772, 358);
+          defenders[0].aiRole = 'lane';
+          defenders[1].aiRole = 'cover';
+          defenders[2].aiRole = 'press';
+          defenders.forEach((d, i) => { d.tackleCooldown = .95 + i * .2; });
+        } else if (scenario === 'anticipate') {
+          // Второй мяч: свободный отскок в штрафной — никто не владеет
+          // мячом. Герой ближе всех к точке отскока, но запас мал:
+          // кто первый среагирует, тот и играет.
+          timeLeft = 9;
+          defenders.length = 2;
+          placePlayer(hero, 868, 452);
+          placePlayer(teammates[0], 768, 214);
+          placePlayer(teammates[1], 700, 540);
+          teammates[0].targetX = 940; teammates[0].targetY = 300;
+          teammates[1].targetX = 930; teammates[1].targetY = 450;
+          placePlayer(defenders[0], 956, 178);
+          placePlayer(defenders[1], 948, 542);
+          defenders[0].aiRole = 'press';
+          defenders[1].aiRole = 'press';
+          defenders.forEach((d, i) => { d.tackleCooldown = .7 + i * .2; });
         }
-        giveBall(hero);
+        if (scenario === 'anticipate') {
+          // Отскок после заблокированного удара: мяч свободен, оседает
+          // на месте — путь к нему решает всё.
+          ball.owner = null;
+          ball.kind = 'loose';
+          ball.cross = false;
+          ball.fireShot = false;
+          ball.receiver = null;
+          ball.x = 1010; ball.y = 356;
+          ball.px = ball.x; ball.py = ball.y;
+          ball.vx = -70; ball.vy = 0;
+          ball.flight = 0;
+          ball.lastTouch = null;
+        } else {
+          giveBall(hero);
+        }
       }
 
       // Общая подготовка стандарта: все замирают до удара.
@@ -10380,51 +11206,61 @@
         musicSync();
       }
 
-      // ======================= ЧИП-САУНДТРЕК =======================
-      // Восьмибитная тема собирается прямо в браузере: ни одного файла,
-      // только осцилляторы. Планировщик смотрит на полкадра вперёд,
-      // поэтому ноты ложатся ровно даже при просадке частоты кадров.
+            // ======================= МУЗЫКАЛЬНАЯ СИСТЕМА =======================
+      // Двадцать оригинальных треков из js/music-tracks.js звучат прямо
+      // в браузере: ноты считаются заранее (fc28MusicEvents), а осцилляторы
+      // запускает планировщик с упреждением в300 мс. Две колоды дают
+      // плавный кроссфейд, настройки плеера живут в localStorage.
       let musicOn = true;
-      const MUS = { bus: null, timer: null, next: 0, step: 0, track: 'menu', noise: null, level: 0, broken: false };
-      const MUS_BPM = 146;
-      const MUS_STEP = 60 / MUS_BPM / 2;      // одна восьмая
-      const MUS_LEN = 64;
-      const midi = n => 440 * Math.pow(2, (n - 69) / 12);
-      const _ = null;
-      // Тема в ля миноре, восемь тактов: Am F C G Am F Dm E.
-      // Последний такт уходит в соль-диез — отсюда ощущение, что круг
-      // не замкнулся и сейчас начнётся заново.
-      const MUS_LEAD = [
-        76, _, 72, _, 76, _, 81, _,    79, _, 77, _, 76, _, _, _,
-        72, _, 76, _, 79, _, 76, _,    74, _, 71, _, 74, 76, _, _,
-        81, _, 84, _, 81, 79, 77, _,   76, _, 77, _, 76, _, 72, _,
-        74, _, 77, _, 81, _, 77, _,    76, _, 80, _, 81, _, _, _
-      ];
-      // Бас ходит корень — октава — квинта, по восьмым.
-      const MUS_BASS = [
-        45, 45, 57, 45, 52, 45, 57, 52,  41, 41, 53, 41, 48, 41, 53, 48,
-        48, 48, 60, 48, 55, 48, 60, 55,  43, 43, 55, 43, 50, 43, 55, 50,
-        45, 45, 57, 45, 52, 45, 57, 52,  41, 41, 53, 41, 48, 41, 53, 48,
-        38, 38, 50, 38, 45, 38, 50, 45,  40, 40, 52, 40, 47, 40, 52, 47
-      ];
-      // Подголосок — аккорд на слабую долю, только в клубной версии.
-      const MUS_STAB = [
-        72, 76, 81, 69, 72, 77, 81, 72,  65, 69, 72, 77, 65, 69, 72, 69,
-        67, 72, 76, 79, 67, 72, 76, 72,  62, 67, 71, 74, 62, 67, 71, 67,
-        72, 76, 81, 69, 72, 77, 81, 72,  65, 69, 72, 77, 65, 69, 72, 69,
-        62, 65, 69, 74, 62, 65, 69, 65,  64, 68, 71, 76, 64, 68, 71, 68
-      ];
+      const MUS_KEY = 'fc28-music-v1';
+      const MUS = {
+        bus: null, timer: null, broken: false, noise: null,
+        decks: [], currentDeck: null, cache: new Map(),
+        fade: 1.8, next: 0, level: -1
+      };
+      const player = {
+        playing: true, volume: 1, shuffle: false, auto: true,
+        mood: 'menu', current: 0, pinned: false, resumeStep: 0
+      };
+      // Доли голосов в общем миксе: барабаны держат ритм, мелодия — поверх.
+      const MUS_MIX = {
+        kick: 1, snare: .62, hat: .26, ohat: .2, clap: .44, cow: .34, tom: .5, ride: .26,
+        bass: .8, lead: .42, pad: .5, arp: .4, brass: .5, strings: .44
+      };
+      try {
+        const raw = localStorage.getItem(MUS_KEY);
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (typeof s.volume === 'number') player.volume = Math.min(1, Math.max(0, s.volume));
+          if (typeof s.shuffle === 'boolean') player.shuffle = s.shuffle;
+          if (typeof s.auto === 'boolean') player.auto = s.auto;
+          if (typeof s.current === 'number' && FC28_MUSIC_TRACKS[s.current]) player.current = s.current;
+        }
+      } catch (e) { /* приватный режим */ }
+      function playerSave() {
+        try {
+          localStorage.setItem(MUS_KEY, JSON.stringify({
+            volume: player.volume, shuffle: player.shuffle,
+            auto: player.auto, current: player.current
+          }));
+        } catch (e) { /* приватный режим */ }
+      }
+      const musFreq = m => 440 * Math.pow(2, (m - 69) / 12);
 
       function musicInit() {
         if (!audio || MUS.bus || MUS.broken) return;
         // Урезанный движок звука (или тест без WebAudio) музыку не тянет.
         if (typeof audio.createBuffer !== 'function' || typeof audio.createGain !== 'function' ||
-            typeof audio.createBufferSource !== 'function') { MUS.broken = true; return; }
+            typeof audio.createOscillator !== 'function' || typeof audio.createBiquadFilter !== 'function') {
+          MUS.broken = true; return;
+        }
         try {
           const bus = audio.createGain();
           bus.gain.setValueAtTime(0, audio.currentTime);
-          bus.connect(audio.destination);
-          // Короткий белый шум — перкуссия.
+          // Компрессор держит пик:20 треков с разным темпом не «прыгают».
+          const comp = audio.createDynamicsCompressor ? audio.createDynamicsCompressor() : null;
+          if (comp) { bus.connect(comp); comp.connect(audio.destination); }
+          else bus.connect(audio.destination);
           const len = Math.floor((audio.sampleRate || 44100) * .3);
           const buf = audio.createBuffer(1, len, audio.sampleRate || 44100);
           const data = buf.getChannelData(0);
@@ -10433,93 +11269,420 @@
           MUS.bus = bus;
         } catch (e) { MUS.broken = true; return; }
         MUS.next = audio.currentTime + .08;
-        MUS.step = 0;
-        if (!MUS.timer) MUS.timer = setInterval(musicSchedule, 55);
+        if (!MUS.timer) MUS.timer = setInterval(musicSchedule, 50);
+        if (player.playing) musicPlayIndex(player.current, { fade: .8 });
       }
 
-      function musicVoice(freq, at, dur, type, vol, detune) {
+      // ——— Голоса: только осцилляторы и шум, ни одного аудиофайла ———
+      function musTone(deck, at, freq, dur, o) {
         const osc = audio.createOscillator();
         const g = audio.createGain();
-        osc.type = type;
+        osc.type = o.wave === 'sine808' ? 'sine' : (o.wave || 'sawtooth');
         osc.frequency.setValueAtTime(freq, at);
-        if (detune) osc.detune.setValueAtTime(detune, at);
+        if (o.glide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq * Math.pow(2, -o.glide / 12)), at + .14);
+        if (o.detune) osc.detune.setValueAtTime(o.detune, at);
+        let head = osc;
+        if (o.cut) {
+          const f = audio.createBiquadFilter();
+          f.type = 'lowpass';
+          f.frequency.setValueAtTime(Math.min(o.cut, 16000), at);
+          if (o.env) f.frequency.exponentialRampToValueAtTime(Math.max(140, o.cut * .4), at + Math.max(.08, dur * .7));
+          f.Q.value = o.res || 1;
+          osc.connect(f); head = f;
+        }
+        const atk = o.attack || .006;
         g.gain.setValueAtTime(0, at);
-        g.gain.linearRampToValueAtTime(vol, at + .008);
-        g.gain.exponentialRampToValueAtTime(.0001, at + dur);
-        osc.connect(g).connect(MUS.bus);
-        osc.start(at); osc.stop(at + dur + .02);
+        g.gain.linearRampToValueAtTime(o.vol, at + atk);
+        g.gain.setValueAtTime(o.vol, at + Math.max(atk, dur - .06));
+        g.gain.linearRampToValueAtTime(.0001, at + dur);
+        head.connect(g).connect(deck.gain);
+        osc.start(at); osc.stop(at + dur + .04);
       }
 
-      function musicHit(at, vol, dur) {
+      function musNoise(deck, at, dur, vol, type, freq, q) {
         const src = audio.createBufferSource();
-        const g = audio.createGain();
         src.buffer = MUS.noise;
+        const f = audio.createBiquadFilter();
+        f.type = type;
+        f.frequency.value = freq;
+        if (q) f.Q.value = q;
+        const g = audio.createGain();
         g.gain.setValueAtTime(vol, at);
         g.gain.exponentialRampToValueAtTime(.0001, at + dur);
-        src.connect(g).connect(MUS.bus);
+        src.connect(f).connect(g).connect(deck.gain);
         src.start(at); src.stop(at + dur + .02);
       }
 
-      // Один шаг секвенсора. Версии три: меню — полная тема, эпизод —
-      // только бас и перкуссия (мелодия не спорит с хроникой матча),
-      // клуб — та же гармония, но на бочку в каждую четверть.
-      function musicStep(i, at) {
-        const track = MUS.track;
-        const full = track !== 'game';
-        const club = track === 'club';
-        const lead = MUS_LEAD[i];
-        if (full && lead) {
-          musicVoice(midi(lead), at, club ? .11 : .17, club ? 'sawtooth' : 'square', club ? .022 : .030);
-          musicVoice(midi(lead + 12), at, .12, 'square', club ? .008 : .011, 6);
-        }
-        const bass = MUS_BASS[i];
-        if (bass) musicVoice(midi(bass), at, club ? .1 : .14, 'triangle', full ? .042 : .030);
-        if (club) {
-          // Бочка на каждую четверть, открытая «тарелка» между ними.
-          if (i % 2 === 0) musicHit(at, .042, .07);
-          else musicHit(at, .016, .05);
-          const stab = MUS_STAB[i];
-          if (stab && i % 4 === 2) musicVoice(midi(stab), at, .09, 'square', .012, -4);
-          return;
-        }
-        if (i % 2 === 1) musicHit(at, full ? .012 : .008, .035);
-        if (i % 8 === 4) musicHit(at, full ? .030 : .020, .085);
+      function musKick(deck, at, vel) {
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(158, at);
+        o.frequency.exponentialRampToValueAtTime(43, at + .09);
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(.95 * vel, at + .004);
+        g.gain.exponentialRampToValueAtTime(.0001, at + .3);
+        o.connect(g).connect(deck.gain);
+        o.start(at); o.stop(at + .32);
+        musNoise(deck, at, .02, .1 * vel, 'highpass', 1800);
       }
 
-      function musicSchedule() {
-        if (!audio || !MUS.bus) return;
-        try {
+      function musSnare(deck, at, vel) {
+        musNoise(deck, at, .15, .42 * vel, 'highpass', 1500);
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(192, at);
+        g.gain.setValueAtTime(.3 * vel, at);
+        g.gain.exponentialRampToValueAtTime(.0001, at + .1);
+        o.connect(g).connect(deck.gain);
+        o.start(at); o.stop(at + .12);
+      }
+
+      function musHat(deck, at, vel, open) {
+        musNoise(deck, at, open ? .16 : .045, (open ? .2 : .17) * vel, 'highpass', 6800);
+      }
+
+      function musClap(deck, at, vel) {
+        musNoise(deck, at, .03, .3 * vel, 'bandpass', 1700, .7);
+        musNoise(deck, at + .014, .03, .3 * vel, 'bandpass', 1700, .7);
+        musNoise(deck, at + .03, .13, .34 * vel, 'bandpass', 1700, .7);
+      }
+
+      function musCow(deck, at, vel) {
+        for (const freq of [1064, 846]) {
+          const o = audio.createOscillator();
+          const g = audio.createGain();
+          o.type = 'square';
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(.16 * vel, at);
+          g.gain.exponentialRampToValueAtTime(.0001, at + .09);
+          o.connect(g).connect(deck.gain);
+          o.start(at); o.stop(at + .1);
+        }
+      }
+
+      function musTom(deck, at, vel) {
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(175, at);
+        o.frequency.exponentialRampToValueAtTime(88, at + .15);
+        g.gain.setValueAtTime(.5 * vel, at);
+        g.gain.exponentialRampToValueAtTime(.0001, at + .22);
+        o.connect(g).connect(deck.gain);
+        o.start(at); o.stop(at + .24);
+      }
+
+      function musRide(deck, at, vel) {
+        musNoise(deck, at, .38, .1 * vel, 'highpass', 5400);
+      }
+
+      // Аккорд пэда; при track.pump — «боковая цепь»: на каждой бочке
+      // гейт пригибается и возвращается, как на танцевальных треках.
+      function musChord(deck, at, midis, dur, o, pumpDeck, evStart, evDur, cyc) {
+        const filt = audio.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.value = Math.min(o.cut || 4000, 16000);
+        filt.Q.value = .8;
+        const env = audio.createGain();
+        const atk = o.attack || .05;
+        env.gain.setValueAtTime(0, at);
+        env.gain.linearRampToValueAtTime(o.vol, at + atk);
+        env.gain.setValueAtTime(o.vol, at + Math.max(atk, dur - .09));
+        env.gain.linearRampToValueAtTime(.0001, at + dur);
+        filt.connect(env);
+        let tail = env;
+        if (pumpDeck && pumpDeck.kickSteps && pumpDeck.kickSteps.length) {
+          const pump = audio.createGain();
+          pump.gain.setValueAtTime(1, at);
+          const evEnd = evStart + evDur;
+          for (const ks of pumpDeck.kickSteps) {
+            if (ks <= evStart || ks >= evEnd) continue;
+            const kt = pumpDeck.startAt + (cyc * pumpDeck.steps + ks) * pumpDeck.stepDur;
+            if (kt < at + .01 || kt > at + dur) continue;
+            pump.gain.setValueAtTime(.4, kt);
+            pump.gain.linearRampToValueAtTime(1, kt + .18);
+          }
+          env.connect(pump);
+          tail = pump;
+        }
+        tail.connect(deck.gain);
+        for (const m of midis) {
+          const osc = audio.createOscillator();
+          osc.type = o.wave || 'sawtooth';
+          osc.frequency.setValueAtTime(musFreq(m), at);
+          if (o.detune) osc.detune.value = o.detune;
+          osc.connect(filt);
+          osc.start(at); osc.stop(at + dur + .04);
+        }
+      }
+
+      function musVoice(deck, ev, at, cyc) {
+        const t = deck.track;
+        const d = deck.stepDur;
+        const base = ev.vel != null ? ev.vel : .8;
+        const v = ev.v;
+        const vol = base * (MUS_MIX[v] != null ? MUS_MIX[v] : .5);
+        switch (v) {
+          case 'kick': musKick(deck, at, base); break;
+          case 'snare': musSnare(deck, at, base); break;
+          case 'hat': musHat(deck, at, base, false); break;
+          case 'ohat': musHat(deck, at, base, true); break;
+          case 'clap': musClap(deck, at, base); break;
+          case 'cow': musCow(deck, at, base); break;
+          case 'tom': musTom(deck, at, base); break;
+          case 'ride': musRide(deck, at, base); break;
+          case 'bass': {
+            const p = t.bass || {};
+            musTone(deck, at, musFreq(ev.midi), ev.dur * d, {
+              wave: p.wave, vol, cut: p.cut, res: p.res, glide: p.glide, env: true
+            });
+            break;
+          }
+          case 'lead': {
+            const p = t.lead || {};
+            musTone(deck, at, musFreq(ev.midi), ev.dur * d, {
+              wave: p.wave, vol, cut: p.cut, detune: p.det, env: true
+            });
+            break;
+          }
+          case 'arp': {
+            const p = t.arp || {};
+            musTone(deck, at, musFreq(ev.midi), Math.max(.06, ev.dur * d * .92), {
+              wave: p.wave, vol, cut: (p.cut || 3200), attack: .004, env: true
+            });
+            break;
+          }
+          case 'brass': {
+            const p = t.brass || {};
+            musTone(deck, at, musFreq(ev.midi), ev.dur * d, {
+              wave: 'sawtooth', vol, cut: p.cut || 2400, attack: .03, env: true, detune: p.det || 5
+            });
+            break;
+          }
+          case 'strings': {
+            const p = t.strings || {};
+            musTone(deck, at, musFreq(ev.midi), ev.dur * d, {
+              wave: 'sawtooth', vol: vol * .7, cut: p.cut || 2000, attack: .12, detune: p.det || 7
+            });
+            break;
+          }
+          case 'pad': {
+            const p = t.pad || {};
+            musChord(deck, at, ev.midis, ev.dur * d, {
+              wave: p.wave, vol, cut: p.cut || 1800, attack: p.attack || .05, detune: p.det || 6
+            }, t.pump ? deck : null, ev.s, ev.dur, cyc);
+            break;
+          }
+        }
+      }
+
+      // ——— Колоды и кроссфейд ———
+      function musKickSteps(track) {
+        if (!track.drums || !track.drums.kick) return [];
+        const pat = fc28MusicExpand(track.drums.kick, track.bars);
+        const out = [];
+        for (let s = 0; s < pat.length; s++) if (pat[s] === 'x' || pat[s] === 'X') out.push(s);
+        return out;
+      }
+
+      function musDeckStop(deck, fade) {
+        if (!deck || deck.dying) return;
         const now = audio.currentTime;
-        if (MUS.next < now) MUS.next = now + .03;   // вкладка была в фоне
-        while (MUS.next < now + .25) {
-          if (MUS.level > .001) musicStep(MUS.step % MUS_LEN, MUS.next);
-          MUS.next += MUS_STEP;
-          MUS.step++;
-        }
-        } catch (e) { MUS.broken = true; clearInterval(MUS.timer); MUS.timer = null; MUS.bus = null; }
+        const g = deck.gain.gain;
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(g.value, now);
+        g.linearRampToValueAtTime(0, now + fade);
+        deck.dying = now + fade + .15;
       }
 
-      // Громкость ведёт сам движок: меню звучит в полный голос,
-      // эпизод — вполовину тише, пауза и выключенный звук — тишина.
+      function musDeckStart(idx, at, resumeStep, fade) {
+        const track = FC28_MUSIC_TRACKS[idx];
+        let cached = MUS.cache.get(track.id);
+        if (!cached) { cached = fc28MusicEvents(track); MUS.cache.set(track.id, cached); }
+        const stepDur = 60 / track.bpm / 4;
+        const step = resumeStep || 0;
+        const deck = {
+          track, idx, events: cached.events, steps: cached.steps, stepDur,
+          startAt: at - step * stepDur, cycleDur: cached.steps * stepDur,
+          cursor: 0, playedCycles: Math.floor(step / cached.steps),
+          dying: 0, kickSteps: musKickSteps(track),
+          gain: audio.createGain()
+        };
+        while (deck.cursor < deck.events.length && deck.events[deck.cursor].s < step) deck.cursor++;
+        // Новая колода набирает громкость ровно столько же, сколько старая
+        // теряет: наложение даёт ровный кроссфейд без обрыва.
+        const rise = fade != null && fade > .05 ? fade : .05;
+        deck.gain.gain.setValueAtTime(0, at);
+        deck.gain.gain.linearRampToValueAtTime(1, at + rise);
+        deck.gain.connect(MUS.bus);
+        MUS.decks = MUS.decks.filter(d => d && !d.dying);
+        if (MUS.decks.length >= 2) MUS.decks.shift();
+        MUS.decks.push(deck);
+        return deck;
+      }
+
+      // Выбор следующего трека: пул — песни текущей атмосферы (или все,
+      // если выключен авто-подбор), при shuffle — случайный кроме текущего.
+      function musicPool() {
+        const out = [];
+        if (typeof FC28_MUSIC_TRACKS === 'undefined' || !FC28_MUSIC_TRACKS.length) return out;
+        FC28_MUSIC_TRACKS.forEach((t, i) => {
+          if (player.auto && t.moods.indexOf(player.mood) !== -1) out.push(i);
+        });
+        if (!out.length) FC28_MUSIC_TRACKS.forEach((_, i) => out.push(i));
+        return out;
+      }
+
+      function musicPickFrom(pool, backwards) {
+        if (!pool.length) return player.current;
+        if (player.shuffle && pool.length > 1) {
+          let r = player.current;
+          while (r === player.current) r = pool[Math.floor(Math.random() * pool.length)];
+          return r;
+        }
+        const pos = pool.indexOf(player.current);
+        if (pos === -1) return pool[0];
+        const step = backwards ? -1 : 1;
+        return pool[(pos + step + pool.length) % pool.length];
+      }
+
+      function musicPlayIndex(idx, opts) {
+        if (typeof FC28_MUSIC_TRACKS === 'undefined' || !FC28_MUSIC_TRACKS.length) return;
+        if (!FC28_MUSIC_TRACKS[idx]) idx = 0;
+        if (idx !== player.current) player.resumeStep = 0;
+        player.current = idx;
+        if (!audio || !MUS.bus || MUS.broken || !player.playing) { playerSave(); return; }
+        const fade = opts && opts.fade != null ? opts.fade : MUS.fade;
+        const now = audio.currentTime;
+        for (const d of MUS.decks) musDeckStop(d, fade);
+        MUS.currentDeck = musDeckStart(idx, now + .06, player.resumeStep, fade);
+        playerSave();
+      }
+
+      // Трек кончился: при ручном выборе — плейлист целиком, при авто — пул атмосферы.
+      function musicAdvance() {
+        if (typeof FC28_MUSIC_TRACKS === 'undefined' || !FC28_MUSIC_TRACKS.length) return;
+        const pool = player.pinned ? FC28_MUSIC_TRACKS.map((_, i) => i) : musicPool();
+        musicPlayIndex(musicPickFrom(pool), { fade: MUS.fade });
+      }
+
+      // ——— Планировщик: смотрим на полсекунды вперёд ———
+      function musicSchedule() {
+        if (!audio || !MUS.bus || MUS.broken) return;
+        try {
+          const now = audio.currentTime;
+          if (MUS.next < now) MUS.next = now + .03;
+          const horizon = now + .3;
+          let advance = false;
+          for (const deck of MUS.decks.slice()) {
+            if (!deck) continue;
+            if (deck.dying && now > deck.dying) {
+              try { deck.gain.disconnect(); } catch (e) {}
+              const i = MUS.decks.indexOf(deck);
+              if (i > -1) MUS.decks.splice(i, 1);
+              if (MUS.currentDeck === deck) MUS.currentDeck = null;
+              continue;
+            }
+            const evs = deck.events;
+            const n = evs.length;
+            while (true) {
+              const ei = deck.cursor % n;
+              const cyc = Math.floor(deck.cursor / n);
+              const at = deck.startAt + (cyc * deck.steps + evs[ei].s) * deck.stepDur;
+              if (at >= horizon) break;
+              if (at >= now - .03 && (!deck.dying || at < deck.dying)) musVoice(deck, evs[ei], at, cyc);
+              deck.cursor++;
+            }
+            if (!deck.dying && deck === MUS.currentDeck && player.playing && musicOn) {
+              const cyc = Math.floor((now - deck.startAt) / deck.cycleDur);
+              if (cyc > deck.playedCycles) { deck.playedCycles = cyc; advance = true; }
+            }
+          }
+          if (advance) musicAdvance();
+        } catch (e) {
+          MUS.broken = true;
+          clearInterval(MUS.timer);
+          MUS.timer = null;
+          MUS.bus = null;
+          MUS.decks = [];
+        }
+      }
+
+      // ——— Настройки, атмосфера, громкость ———
       function musicSync(force) {
-        if (!audio || !MUS.bus) return;
         const quiet = mode === 'playing' || mode === 'ending' || mode === 'shoot';
         const inClub = mode === 'club';
-        // Заказанный у диджея трек остаётся в ротации и вне бара.
         const dj = !!(profile.club && profile.club.dj);
         const want = (!soundOn || !musicOn) ? 0 : mode === 'paused' ? .012 : quiet ? .028 : inClub ? .075 : .085;
-        const track = quiet ? 'game' : (inClub || dj) ? 'club' : 'menu';
-        if (!force && Math.abs(want - MUS.level) < .0005 && track === MUS.track) return;
-        MUS.level = want;
-        MUS.track = track;
-        MUS.bus.gain.cancelScheduledValues(audio.currentTime);
-        MUS.bus.gain.setTargetAtTime(want, audio.currentTime, .25);
+        const mood = quiet ? 'match' : (inClub || dj) ? 'club'
+          : (mode === 'gym' || mode === 'training' || mode === 'casino') ? 'club' : 'menu';
+        player.mood = mood;
+        const target = want * player.volume;
+        if (!force && Math.abs(target - MUS.level) < .0005) { musicMoodSync(); return; }
+        MUS.level = target;
+        if (audio && MUS.bus) {
+          MUS.bus.gain.cancelScheduledValues(audio.currentTime);
+          MUS.bus.gain.setTargetAtTime(target, audio.currentTime, .25);
+        }
+        musicMoodSync();
+      }
+
+      // Текущий трек не подходит атмосфере — мягко переходим на пул.
+      function musicMoodSync() {
+        if (!player.playing || player.pinned || !player.auto) return;
+        const pool = musicPool();
+        if (pool.indexOf(player.current) !== -1) return;
+        musicPlayIndex(musicPickFrom(pool), { fade: MUS.fade });
+      }
+
+      // Воспроизведение/пауза: позиция запоминается, старт — с паузы.
+      function musicPause() {
+        if (!player.playing) return;
+        if (audio && MUS.currentDeck && !MUS.currentDeck.dying) {
+          const deck = MUS.currentDeck;
+          const elapsed = Math.max(0, audio.currentTime - deck.startAt);
+          player.resumeStep = Math.floor(elapsed / deck.stepDur) % deck.steps;
+        }
+        player.playing = false;
+        if (audio && MUS.bus) {
+          const now = audio.currentTime;
+          for (const d of MUS.decks) musDeckStop(d, .35);
+        }
+        playerSave();
+      }
+
+      function musicPlay() {
+        if (player.playing) return;
+        player.playing = true;
+        initAudio(); // сам запускает трек, если движок уже собран
+        if (!MUS.currentDeck || MUS.currentDeck.dying) musicPlayIndex(player.current, { fade: .7 });
+        musicSync(true);
+        playerSave();
+      }
+
+      // Кнопки плеера: ручной выбор закрепляет трек (пин), «Авто» снимает.
+      function musicUserNext(backwards) {
+        player.pinned = true;
+        const pool = musicPool();
+        const idx = musicPickFrom(pool, backwards);
+        player.resumeStep = 0;
+        musicPlayIndex(idx, { fade: .8 });
+        playerSave();
+      }
+
+      function musicUserPick(idx) {
+        player.pinned = true;
+        player.resumeStep = 0;
+        musicPlayIndex(idx, { fade: MUS.fade });
+        playerSave();
       }
 
       function musicToggle() {
         musicOn = !musicOn;
         initAudio();
-        musicSync();
+        musicSync(true);
         if (musicOn) tone(660, .06, 'square', .02);
         return musicOn;
       }
@@ -10585,7 +11748,7 @@
       }
 
       const EPISODE_TAG = {
-        attack: { counter: '74-я минута · контратака', odd: '74-я минута · выход три в два', block: '74-я минута · позиционная атака', flank: '74-я минута · атака флангом', solo: '74-я минута · один на один' },
+        attack: { counter: '74-я минута · контратака', odd: '74-я минута · выход три в два', block: '74-я минута · позиционная атака', flank: '74-я минута · атака флангом', solo: '74-я минута · один на один', wall: '74-я минута · стенка', through: '74-я минута · вразрез', anticipate: '74-я минута · второй мяч' },
         corner: '90+2-я минута · угловой',
         freekick: '88-я минута · штрафной · вид от игрока',
         penalty: '90+4-я минута · пенальти · вид от игрока',
@@ -10729,7 +11892,7 @@
         const passMultiplier = (from === hero ? trainingPassMultiplier() : 1) * (from.perkPass || 1);
         // Тренировочный навык героя и клубный перк пасующего ускоряют передачу,
         // в том числе короткую — без бонуса к её точности.
-        const speed = clamp(d * 2.0, 540, 780) * passMultiplier;
+        const speed = clamp(d * 3.4, 420, 1150) * passMultiplier;
         // Упреждение считаем по реальному времени полёта, иначе мяч
         // уходит за спину партнёру.
         const lead = clamp(d / speed, .06, .42);
@@ -10749,6 +11912,9 @@
         // Если приём не состоялся, мяч гасится у точки передачи,
         // а не улетает за пределы поля.
         ball.passTime = clamp(d / speed + .16, .2, .9);
+        // Точка приёма с упреждением — её видит ИИ партнёра (сценарий
+        // «Вразрез»: бежать надо к мячу в пространстве, а не под текущий).
+        ball.passTx = tx; ball.passTy = ty;
         // Перехватить может лишь тот, кто уже читал эту линию в момент
         // передачи: защитники не «телепортируются» в траекторию.
         for (const def of defenders) {
@@ -11266,7 +12432,12 @@
                 mateOpen = Math.min(...defenders.map(d => dist(d, other))) > 56;
               }
               const matePassReady = !!other && !other.frozen && mate.cooldown <= 0 && mateLane && mateOpen;
-              if ((mate.x > 930 - 11 * trained && laneClear && keeperClear && angleOk) ||
+              // Стенка: в этом сценарии партнёр возвращает мяч герою, как
+              // только линия расчистилась — комбинация важнее ведения.
+              if (scenario === 'wall' && mate.cooldown <= 0 && heroLane &&
+                  hero.x > mate.x - 360) {
+                passBall(mate, hero);
+              } else if ((mate.x > 930 - 11 * trained && laneClear && keeperClear && angleOk) ||
                   (keeperOut && mate.x > 884 - 9 * trained && laneClear && angleOk) || timeLeft < 2.2) {
                 releaseShot(mate, .7);
               } else if (matePassReady && (pressure >= 100 || other.x > mate.x + 40 || !heroLane)) {
@@ -11348,11 +12519,17 @@
               }
             }
             if (ball.kind === 'pass' && ball.receiver === mate) {
-              // Партнёр встречает мяч на траектории, а не бежит за точкой
-              // впереди него: приём получается чистым.
-              const meet = segmentInfo(mate.x, mate.y, ball.x, ball.y,
-                ball.x + ball.vx * .45, ball.y + ball.vy * .45);
-              tx = meet.x; ty = meet.y;
+              if (scenario === 'through' && ball.passTx != null) {
+                // Вразрез: бежим к точке приёма в пространстве — мяч идёт
+                // за спину линии, а не под текущие ноги.
+                tx = ball.passTx; ty = ball.passTy;
+              } else {
+                // Партнёр встречает мяч на траектории, а не бежит за точкой
+                // впереди него: приём получается чистым.
+                const meet = segmentInfo(mate.x, mate.y, ball.x, ball.y,
+                  ball.x + ball.vx * .45, ball.y + ball.vy * .45);
+                tx = meet.x; ty = meet.y;
+              }
             }
             moveEntity(mate, tx - mate.x, ty - mate.y, 154 * (mate.perkSpeed || 1), dt);
             mate.x = clamp(mate.x, FIELD.left + 20, 1080);
@@ -11720,8 +12897,8 @@
               ball.lastTouch = def;
               hero.vx += def.tackleDirX * 90;
               hero.vy += def.tackleDirY * 90;
-              finish('lost', 'ПОДКАТ', 'Защитник выбил мяч. Красная линия вспыхивает за мгновение до выпада: в этот момент уходи в сторону' +
-                (trainingAbilityOwned('dash') ? ' рывком на Shift' : '') + ' или отдавай пас.');
+              finish('lost', 'ПОДКАТ', 'Защитник выбил мяч. Линия уже не оставляет времени — уходить вбок надо раньше, пока защитник в 80–260 пикселях' +
+                (trainingAbilityOwned('dash') ? ', рывок на Shift уводит быстрее' : '') + '.');
             }
             def.x = clamp(def.x, FIELD.left + 12, FIELD.right - 12);
             def.y = clamp(def.y, FIELD.top + 12, FIELD.bottom - 12);
@@ -11791,7 +12968,7 @@
                 ball.vx = -rand(70, 170); ball.vy = rand(-150, 150);
                 ball.lastTouch = def;
                 finish('lost', 'МЯЧ ПОТЕРЯН', level.adapt === 2
-                  ? 'Фаворит перекрыл привычный маршрут. Попробуй сменить фланг или сыграть в стенку.'
+                  ? 'Фаворит перекрыл привычный маршрут. Попробуй сменить фланг или отдать пас в свободную зону.'
                   : 'Защитник встретил тебя лицом к лицу и выбил мяч. Уходи в сторону или играй в пас раньше.');
                 def.pressure = 0; def.cooldown = .38;
               }
@@ -11902,6 +13079,32 @@
         keeper.vx = keeper.vy = 0;
       }
 
+      // Порог пробоя: предсказанная скорость удара против 970 (как в releaseShot).
+      // Прокачка и «огненный» удар сдвигают порог заранее — кольцо заряда
+      // показывает честный момент, а не «полный заряд любой ценой».
+      function heroShotBreakSpeed(charge) {
+        const open = trainingOpenPlayShotActive(hero);
+        const lv = open ? trainingSkillLevel('shot') : 0;
+        const c = clamp(charge, 0, 1);
+        let speed = 650 + c * 360 + lv * 20;
+        // releaseShot: fireShot при rawCharge ≥ .80, rawCharge = (charge - .18) / .82.
+        if (open && lv >= 5 && trainingAbilityOwned('fireShot') && c >= .836) speed *= 1.18;
+        return speed;
+      }
+      // Вратарь обыгран: игрок ушёл за него (носом на ворота) или отстал
+      // дальше 96. Старая проверка «dist < 108» была мертвой — она
+      // срабатывала только при почти полном наложении позиций.
+      function keeperBeatenValue(carrier, gk) {
+        const gotPast = carrier.x > gk.x - 6;
+        return (gotPast || dist(gk, carrier) > 96) ? Math.max(0, .62 - level.adapt * .11) : 0;
+      }
+      // Реакция блокирующего: чем ближе защитник к бьющему, тем раньше
+      // он вступает в эпизод. Ближайший блокирующий успевает раньше
+      // дальних — иначе проверка пропускает первые десятые секунды.
+      function blockReactDelay(def, shooter, base) {
+        return base * (.55 + .45 * Math.min(1, dist(def, shooter) / 300));
+      }
+
       // Выход вратаря в дуэли «один на один». Он не ждёт у линии, а идёт
       // сокращать угол и в какой-то момент бросается в ноги. Бросок —
       // решение без возврата: вратарь летит в точку, где мяч был в момент
@@ -11937,18 +13140,17 @@
           keeper.rushing = true;
           keeper.rushWait = 0;
           keeper.claimTitle = 'ВРАТАРЬ ЗАБРАЛ МЯЧ';
-          keeper.claimNote = 'Вратарь прочитал выход и накрыл мяч в ногах. Бей раньше или уводи мяч в сторону от его броска.';
+          keeper.claimNote = 'Вратарь накрыл мяч в ногах. В упор его не обыграть — бей раньше, как только он пошёл навстречу.';
           keeper.claimWasShot = false;
           if (dist(keeper, carrier) < keeper.r + carrier.r - 1) {
             keeperCollect('ВРАТАРЬ ЗАБРАЛ МЯЧ', keeper.claimNote);
             return true;
           }
           // Бросок закончился: либо мяч накрыт, либо вратарь обыгран.
-          if (keeper.duelClock <= 0 || len < 10) {
-            keeper.duel = 'wait';
-            keeper.beaten = dist(keeper, carrier) < 108 ? 0 : .62 - level.adapt * .11;
-            if (keeper.beaten <= 0) keeper.beaten = 0;
-          }
+      if (keeper.duelClock <= 0 || len < 10) {
+        keeper.duel = 'wait';
+        keeper.beaten = keeperBeatenValue(carrier, keeper);
+      }
           return false;
         }
 
@@ -11958,10 +13160,24 @@
         const len = Math.hypot(toGoalX, toGoalY) || 1;
         const stepOut = clamp(142 - (GOAL.x - carrier.x) * .16, 34, 142) * (.72 + level.adapt * .14);
         // Вратарь живой: створ он закрывает не идеально, и просвет гуляет.
+        // Живой створ: амплитуда больше — в дуэли он может уехать и за штангу
+        // (clamp для ty ниже разрешает выход за створ).
         keeper.duelClock -= dt;
         if (keeper.duelClock <= 0) {
           keeper.duelClock = .5;
-          keeper.duelBias = rand(-1, 1) * (34 - level.adapt * 11);
+          keeper.duelBias = rand(-1, 1) * (52 - level.adapt * 8);
+        }
+        // Чтение замаха в дуэли: вратарь смотрит на мяч, поэтому читает
+        // прицел грубее и медленнее, чем вне дуэли — но читает.
+        if (carrier === hero && hero.charging) {
+          keeper.duelReadClock = (keeper.duelReadClock || 0) - dt;
+          if (keeper.duelReadClock <= 0) {
+            keeper.duelReadY = clamp(currentAimY() + rand(-1, 1) * level.gkError * 1.1,
+              GOAL.top - 10, GOAL.bottom + 10);
+            keeper.duelReadClock = Math.max(.12, level.aiThink * 1.4);
+          }
+          keeper.duelBias = lerp(keeper.duelBias || 0, (keeper.duelReadY - 360) * .55,
+            Math.min(1, dt * 2.4));
         }
         keeper.duelY = lerp(keeper.duelY || 0, keeper.duelBias || 0, Math.min(1, dt * 2.2));
         const tx = clamp(GOAL.x - toGoalX / len * stepOut, level.gkMinX - 36, 1152);
@@ -12287,7 +13503,7 @@
                     ? 'Защитник первым сыграл на подборе. Подавай в сторону от защитников или бей с лёта, не дожидаясь приёма.'
                     : level.adapt === 2
                       ? 'Фаворит заранее занял линию передачи. Уводи его движением и отдавай пас в свободную зону.'
-                      : 'Защитник прочитал направление передачи. Перед пасом уводи его движением или играй в стенку.');
+                      : 'Защитник перекрыл линию. В центре спасает пас, на фланге — шаг в сторону. Рывок вперёд не поможет.');
                 break;
               }
             }
@@ -12302,9 +13518,14 @@
           // удар в упор мимо ноги остаётся рабочим приёмом.
           const blockDelay = .13 - level.adapt * .035 + (ball.crossShot ? .07 : 0);
           const blockX = ball.crossShot ? 1070 : 1110;
+          const blockShooter = ball.shooter || hero;
           for (const def of defenders) {
-            if (ball.flight < blockDelay) continue;
-            if (defenderCanPlay(def) && dist(ball, def) < def.r + 7 && ball.x < blockX) {
+            if (ball.flight < blockReactDelay(def, blockShooter, blockDelay)) continue;
+            // Ближайший блокирующий вступает дистанционно: чем дальше от
+            // бьющего, тем позже (0.55…1.0 к базовой задержке).
+            if (defenderCanPlay(def) &&
+                segmentInfo(def.x, def.y, ball.px, ball.py, ball.x, ball.y).d < def.r + 7 &&
+                ball.x < blockX) {
               ball.kind = 'loose';
               ball.vx = -Math.abs(ball.vx) * .28; ball.vy = rand(-230, 230);
               finish('save', 'УДАР ЗАБЛОКИРОВАН', 'Защитник успел закрыть траекторию. Следующий удар может появиться после смены направления атаки.');
@@ -12340,7 +13561,7 @@
             ball.kind = 'save';
             ball.vx = -Math.abs(ball.vx) * rand(.24, .4);
             ball.vy = rand(-260, 260);
-            finish('save', 'СЕЙВ!', 'Вратарь прочитал удар. По центру он достаёт почти всё — целься ближе к штанге и бей сильнее: мощный удар ему тяжелее парировать.');
+                finish('save', 'СЕЙВ!', 'Вблизи вратарь закрывает центр корпусом — уводи удар к штанге. Издалека наоборот: бей по центру и держи заряд на полную.');
           }
           if (ball.kind === 'shot' && ball.x > GOAL.x + 4) {
             if (ball.y > GOAL.top && ball.y < GOAL.bottom) {
@@ -12542,7 +13763,7 @@ function updateHUD() {
                       : pressure < 92
                         ? '<b>Пробел</b> — пас · <b>ЛКМ / K</b> — удар'
                         : laneClosed
-                          ? '<b>Линия закрыта</b> — смени фланг или сыграй в стенку'
+                          ? '<b>Линия закрыта</b> — смени фланг или отди пас назад'
                           : gameMode === 'attack' && scenario === 'odd' && defenders.length < 3
                             ? '<b>Вас больше</b> — тяни защитника на себя и <b>Пробел</b> в свободного'
                             : soloDuel
@@ -13051,6 +14272,18 @@ function updateHUD() {
           ctx.strokeStyle = onTarget ? '#ccff33' : '#ff4c3e';
           ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(GOAL.x - 4, targetY, hero.charging ? 10 + hero.charge * 5 : 8, 0, TAU); ctx.stroke();
+          // Перекрестие дублируем в точке реального прицела (проекция на
+          // линию ворот): мышь у штанги не должна врать — удар летит в центр.
+          ctx.strokeStyle = hero.charging ? '#ccff33' : 'rgba(255,248,232,.92)';
+          ctx.lineWidth = 2;
+          const aimCx = GOAL.x - 40, aimCy = targetY, aimCr = 7;
+          ctx.beginPath(); ctx.arc(aimCx, aimCy, aimCr, 0, TAU); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(aimCx - aimCr - 6, aimCy); ctx.lineTo(aimCx - aimCr + 2, aimCy);
+          ctx.moveTo(aimCx + aimCr - 2, aimCy); ctx.lineTo(aimCx + aimCr + 6, aimCy);
+          ctx.moveTo(aimCx, aimCy - aimCr - 6); ctx.lineTo(aimCx, aimCy - aimCr + 2);
+          ctx.moveTo(aimCx, aimCy + aimCr - 2); ctx.lineTo(aimCx, aimCy + aimCr + 6);
+          ctx.stroke();
           ctx.restore();
         }
 
@@ -13070,11 +14303,21 @@ function updateHUD() {
           ctx.stroke();
           ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, TAU); ctx.fill();
           if (hero.charging) {
-            ctx.strokeStyle = '#ff4c3e';
-            ctx.lineWidth = 4;
+            // Честный порог пробоя: скорость против 970, посчитанная так же,
+            // как в releaseShot (прокачка удара и «огненный» удар).
+            const armed = heroShotBreakSpeed(hero.charge) > 970;
+            ctx.strokeStyle = armed ? '#ccff33' : '#ff4c3e';
+            ctx.lineWidth = armed ? 6 : 4;
             ctx.beginPath();
             ctx.arc(0, 0, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * hero.charge);
             ctx.stroke();
+            if (armed) {
+              ctx.fillStyle = '#ccff33';
+              ctx.font = '700 13px Oswald, system-ui';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'alphabetic';
+              ctx.fillText('ПРОБОЙ', 0, -(r + 18));
+            }
           }
           ctx.restore();
         }
@@ -16855,9 +18098,14 @@ function updateHUD() {
           league.celebrated = true;
           leagueSave();
           const place = league.place || 0;
+          const arts = seasonEndArts();
           if (league.awards && league.awards.length) {
             ceremonyShow(league.awards, 'Итоги сезона ' + profile.season,
-              '', () => { $('ceremonyOverlay').classList.add('hidden'); leagueOpen(); });
+              '', () => { $('ceremonyOverlay').classList.add('hidden'); leagueOpen(); }, arts);
+          } else if (arts.length) {
+            // Без трофеев — но со сценой окончания сезона и короткой сводкой.
+            ceremonyShow([], 'Итоги сезона ' + profile.season,
+              '', () => { $('ceremonyOverlay').classList.add('hidden'); ceremonyNoAward(place); }, arts);
           } else {
             ceremonyNoAward(place);
           }
@@ -16869,6 +18117,29 @@ function updateHUD() {
         const row = $('leagueNext');
         if (row) row.innerHTML = '<div class="lg-call dim"><b>Сезон ' + profile.season + ' без трофеев.</b> ' +
           (place ? place + '-е место. ' : '') + 'Витрина ждёт: золото берут за первое место, бутсу — за голы, «А» — за передачи.</div>' + row.innerHTML;
+      }
+
+      // Сцены окончания сезона: итог места, история «Барсы», кубок, афтепати.
+      // Показываются слайдами перед трофеями в церемонии.
+      function seasonEndArts() {
+        const arts = [];
+        const push = (file, alt, caption) => arts.push({
+          src: 'assets/club-cutscenes/season/' + file + '.webp', alt: alt, caption: caption
+        });
+        const place = league.place || 0;
+        const div = league.div || ourDiv();
+        const awards = league.awards || [];
+        const PERSONAL = ['ball', 'boot', 'letter', 'd2-player', 'd2-scorer', 'd2-assistant', 'd3-player', 'd3-scorer', 'd3-assistant'];
+        const hasPersonal = awards.some(k => PERSONAL.includes(k));
+        let personalShown = false;
+        if (place === 1) push('league-gold', 'Золото лиги', 'Первое место — чемпион сезона.');
+        else if (place <= 2 && div > 1) push('promotion', 'Повышение в дивизионе', place + '-е место — выход выше.');
+        else if (hasPersonal) { push('personal-awards', 'Личные награды', 'Личные трофеи сезона — твои.'); personalShown = true; }
+        else push('no-trophies', 'Сезон без трофеев', (place ? place + '-е место. ' : '') + 'Витрина ждёт следующего сезона.');
+        if (hasPersonal && !personalShown) push('personal-awards', 'Личные награды', 'Личные трофеи сезона — твои.');
+        if (cup && cup.winner === 0) push('north-cup', 'Кубок Севера', 'Кубок Севера — дома.');
+        if (place <= 3 || awards.length) push('afterparty-21', 'Афтепати', 'Сезон закрыт — команда празднует.');
+        return arts;
       }
 
       function leaguePlay() {
@@ -17633,9 +18904,10 @@ function updateHUD() {
       }
 
       // ——— Церемония: трофеи показываются по одному ———
-      function ceremonyShow(keys, title, lead, after) {
+      function ceremonyShow(keys, title, lead, after, arts) {
         const list = keys.filter(k => trophyIndex[k]);
-        if (!list.length) { if (after) after(); return; }
+        ceremony.arts = (arts || []).slice();
+        if (!list.length && !ceremony.arts.length) { if (after) after(); return; }
         ceremony.list = list;
         ceremony.idx = 0;
         ceremony.title = title || 'Награждение';
@@ -17648,26 +18920,53 @@ function updateHUD() {
         ceremonyStep(0);
       }
 
+      // Слайд-сцена (арт сезона) идёт первым, затем — трофеи по одному.
       function ceremonyStep(i) {
-        const t = trophyIndex[ceremony.list[i]];
+        const arts = ceremony.arts || [];
+        const total = arts.length + ceremony.list.length;
+        const art = i < arts.length ? arts[i] : null;
+        const tIdx = i - arts.length;
+        const t = art ? null : trophyIndex[ceremony.list[tIdx]];
         ceremony.idx = i;
-        ceremony.scene = t3Scene(t.build(), {
-          sway: t.key === 'boot' || t.key === 'letter' || t.key === 'd2-scorer' || t.key === 'd2-assistant' || t.key === 'd3-scorer' || t.key === 'd3-assistant' || t.key === 'cup-scorer' || t.key === 'cup-assistant',
-          reveal: 0,
-          rewardKey: t.key
-        });
-        $('ceremonyEyebrow').textContent = 'Церемония · сезон ' + profile.season +
-          (ceremony.list.length > 1 ? ' · награда ' + (i + 1) + ' из ' + ceremony.list.length : '');
-        $('ceremonyTitle').textContent = t.name;
-        $('ceremonyLead').textContent = ceremony.title + ' · ' + t.tag + '. ' + (ceremony.lead || t.note);
-        $('ceremonyDots').textContent = ceremony.list.map((k, j) => j === i ? '◆' : '◇').join(' ');
-        $('ceremonyNext').innerHTML = i + 1 < ceremony.list.length ? 'Дальше&nbsp; →' : 'В витрину&nbsp; →';
+        const img = $('ceremonyArt');
+        const stage = $('ceremonyStage');
+        if (art) {
+          ceremony.scene = null;
+          img.src = art.src;
+          img.alt = art.alt || '';
+          img.hidden = false;
+          stage.hidden = true;
+          $('ceremonyEyebrow').textContent = 'Церемония · сезон ' + profile.season +
+            (total > 1 ? ' · кадр ' + (i + 1) + ' из ' + total : '');
+          $('ceremonyTitle').textContent = ceremony.title;
+          $('ceremonyLead').textContent = art.caption || ceremony.lead || '';
+        } else {
+          img.hidden = true;
+          img.removeAttribute('src');
+          stage.hidden = false;
+          ceremony.scene = t3Scene(t.build(), {
+            sway: t.key === 'boot' || t.key === 'letter' || t.key === 'd2-scorer' || t.key === 'd2-assistant' || t.key === 'd3-scorer' || t.key === 'd3-assistant' || t.key === 'cup-scorer' || t.key === 'cup-assistant',
+            reveal: 0,
+            rewardKey: t.key
+          });
+          $('ceremonyEyebrow').textContent = 'Церемония · сезон ' + profile.season +
+            (ceremony.list.length > 1 ? ' · награда ' + (tIdx + 1) + ' из ' + ceremony.list.length : '');
+          $('ceremonyTitle').textContent = t.name;
+          $('ceremonyLead').textContent = ceremony.title + ' · ' + t.tag + '. ' + (ceremony.lead || t.note);
+        }
+        $('ceremonyDots').textContent = Array.from({ length: total }, (_, j) => j === i ? '◆' : '◇').join(' ');
+        $('ceremonyNext').innerHTML = i + 1 < total ? 'Дальше&nbsp; →' : 'В витрину&nbsp; →';
         sfx('goal');
       }
 
       function ceremonyNext() {
-        if (ceremony.idx + 1 < ceremony.list.length) { ceremonyStep(ceremony.idx + 1); return; }
+        const total = (ceremony.arts || []).length + ceremony.list.length;
+        if (ceremony.idx + 1 < total) { ceremonyStep(ceremony.idx + 1); return; }
         ceremony.open = false;
+        ceremony.arts = [];
+        $('ceremonyArt').hidden = true;
+        $('ceremonyArt').removeAttribute('src');
+        $('ceremonyStage').hidden = false;
         $('ceremonyOverlay').classList.add('hidden');
         const after = ceremony.after;
         ceremony.after = null;
@@ -18786,7 +20085,10 @@ function updateHUD() {
         odd: 'Трое против двоих и вратаря. Тяни защитника на себя и отдавай свободному — большинство живёт пару секунд.',
         block: 'Низкий блок: трое стоят плотно у штрафной. Время есть — вытащи одного из линии и бей в просвет.',
         flank: 'Мяч на фланге: внутри закрыто, партнёр идёт на забегание, в штрафной ждут подачу.',
-        solo: 'Один на один: линия отрезана пасом, впереди только вратарь. Он выйдет сокращать угол и бросится в ноги — бей раньше, пока створ открыт, или уводи мяч в сторону и катай в пустые.'
+        solo: 'Один на один: линия отрезана пасом, впереди только вратарь. Он выйдет сокращать угол и бросится в ноги — бей раньше, пока створ открыт, или уводи мяч в сторону и катай в пустые.',
+        wall: 'Стенка: пас партнёру, рывок мимо защитника и возврат — играй вдвоём. Линия возврата откроется, только когда оторвёшься от press-защитника.',
+        through: 'Вразрез: партнёр уходит за спину линии обороны. Отдавай в бег — рано, и защитник прочитает передачу; поздно, и вратарь выйдет на мяч.',
+        anticipate: 'Второй мяч: отскок в штрафной, мяч свободен. Беги к точке отскока заранее — кто первый подбежал, тот и играет; ждать, куда полетит, поздно.'
       };
 
       const MODE_INFO = {
@@ -19029,10 +20331,38 @@ function updateHUD() {
         const button = e.target.closest('[data-club-gift]');
         if (button && !button.disabled) clubGift(button.dataset.clubGift);
       });
+      $('clubDrinkToggle').addEventListener('click', () => {
+        clubDrinkPickerOpen = !clubDrinkPickerOpen;
+        clubGiftPickerOpen = false;
+        clubRenderDialogue();
+      });
+      $('clubDrinkPicker').addEventListener('click', e => {
+        const button = e.target.closest('[data-club-drink]');
+        if (button && !button.disabled) clubDrink(button.dataset.clubDrink);
+      });
+      $('clubQuizStart').addEventListener('click', clubQuizStart);
+      $('clubQuizAnswers').addEventListener('click', e => {
+        const answer = e.target.closest('[data-quiz-answer]');
+        if (answer && !answer.disabled) clubQuizAnswer(Number(answer.dataset.quizAnswer));
+        const next = e.target.closest('[data-quiz-next]');
+        if (next) clubQuizNext();
+      });
+      $('clubKaraokeStart').addEventListener('click', clubKaraokeStart);
+      $('clubKaraokeHit').addEventListener('click', clubKaraokeHit);
+      $('clubFoosStart').addEventListener('click', clubFoosStart);
+      $('clubFoosChoices').addEventListener('click', e => {
+        const button = e.target.closest('[data-foos-pick]');
+        if (button && !button.disabled) clubFoosPick(button.dataset.foosPick);
+      });
       $('clubInviteButton').addEventListener('click', clubInvite);
       $('clubDateButton').addEventListener('click', clubInviteDate);
       $('clubApologyButton').addEventListener('click', clubApologize);
       $('clubCutsceneContinue').addEventListener('click', clubCutsceneContinue);
+      $('clubEventOverlay').addEventListener('click', e => {
+        if (e.target.closest('[data-event-continue]')) clubEventContinue();
+        const press = e.target.closest('[data-event-press]');
+        if (press) clubEventPress(press.dataset.eventPress);
+      });
       $('cityMapButton').addEventListener('click', cityMapOpen);
       $('cityMapBack').addEventListener('click', cityMapClose);
       document.querySelectorAll('[data-map-location]').forEach(button => {
@@ -19130,6 +20460,82 @@ function updateHUD() {
       $('soundButton').addEventListener('click', soundToggle);
       $('casinoSoundButton').addEventListener('click', soundToggle);
       soundButtonSync();
+
+      // ——— Музыкальный плеер: список20 треков, транспорт, громкость ———
+      function playerSync() {
+        const tracks = FC28_MUSIC_TRACKS;
+        const t = tracks[player.current] || tracks[0];
+        $('mpNum').textContent = (player.current + 1) + '/' + tracks.length;
+        $('mpTitle').textContent = t.name;
+        $('mpStyle').textContent = t.style + ' · ' + t.bpm + ' BPM';
+        $('mpPlay').textContent = player.playing ? '⏸' : '▶';
+        $('mpPlay').title = player.playing ? 'Пауза' : 'Играть';
+        $('mpShuffle').classList.toggle('on', player.shuffle);
+        $('mpShuffle').setAttribute('aria-pressed', String(player.shuffle));
+        $('mpAuto').classList.toggle('on', player.auto);
+        $('mpAuto').setAttribute('aria-pressed', String(player.auto));
+        $('mpAuto').title = player.auto ? 'Авто-подбор под игру: вкл (M)' : 'Авто-подбор под игру: выкл';
+        const vol = $('mpVolume');
+        if (document.activeElement !== vol) vol.value = String(Math.round(player.volume * 100));
+        const list = $('mpList');
+        if (list.childElementCount !== tracks.length) {
+          list.innerHTML = '';
+          tracks.forEach((tr, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.track = String(i);
+            b.innerHTML = '<span class="mp-idx"></span><span class="mp-name"></span><span class="mp-style"></span>';
+            b.children[0].textContent = String(i + 1);
+            b.children[1].textContent = tr.name;
+            b.children[2].textContent = tr.style;
+            list.appendChild(b);
+          });
+        }
+        for (const b of list.children) {
+          b.classList.toggle('current', Number(b.dataset.track) === player.current);
+        }
+      }
+      function playerToggle(force) {
+        const panel = $('musicPlayer');
+        const show = force != null ? force : panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !show);
+        if (show) { initAudio(); playerSync(); }
+      }
+      $('playerButton').addEventListener('click', () => playerToggle());
+      $('mpPlay').addEventListener('click', () => { if (player.playing) musicPause(); else musicPlay(); playerSync(); });
+      $('mpPrev').addEventListener('click', () => { musicUserNext(true); playerSync(); });
+      $('mpNext').addEventListener('click', () => { musicUserNext(false); playerSync(); });
+      $('mpShuffle').addEventListener('click', () => { player.shuffle = !player.shuffle; playerSave(); playerSync(); });
+      $('mpAuto').addEventListener('click', () => {
+        player.auto = !player.auto;
+        if (player.auto) player.pinned = false;
+        playerSave();
+        musicSync(true);
+        playerSync();
+      });
+      $('mpVolume').addEventListener('input', () => {
+        player.volume = Math.min(1, Math.max(0, Number($('mpVolume').value) / 100));
+        playerSave();
+        musicSync(true);
+      });
+      $('mpList').addEventListener('click', event => {
+        const b = event.target.closest ? event.target.closest('button[data-track]') : null;
+        if (!b) return;
+        musicUserPick(Number(b.dataset.track));
+        playerSync();
+      });
+      // Клик мимо плеера закрывает его.
+      document.addEventListener('click', event => {
+        const panel = $('musicPlayer');
+        if (!panel || panel.classList.contains('hidden')) return;
+        if (event.target.closest && (event.target.closest('#musicPlayer') || event.target.closest('#playerButton'))) return;
+        panel.classList.add('hidden');
+      });
+      // Пока плеер открыт, список подтягивает смену трека и паузу.
+      setInterval(() => {
+        const panel = $('musicPlayer');
+        if (panel && !panel.classList.contains('hidden')) playerSync();
+      }, 500);
 
       reset();
       if (psNews.pending.length) newspaperPresentPending('menu');
