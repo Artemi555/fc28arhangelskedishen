@@ -4479,8 +4479,7 @@
     #screenRoot .screen-overlay.hidden { display: none !important; }
     body:has(#screenRoot > .screen-overlay:not(.hidden)) { overflow: hidden; }
     body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .hud,
-    body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .pause-button,
-    body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .sound-button {
+    body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .pause-button {
       opacity: 0;
       pointer-events: none;
     }
@@ -4727,7 +4726,6 @@
       </div>
 
       <button class="pause-button" id="pauseButton" title="Пауза (P)" aria-label="Пауза">Ⅱ</button>
-      <button class="sound-button" id="soundButton" title="Выключить звук" aria-label="Выключить звук">⌁</button>
 
       <div class="overlay" id="startOverlay" aria-label="Главное меню FC 28">
         <div class="card hub-card">
@@ -5626,6 +5624,7 @@
     </section>
 
     <div id="musicRoot" aria-label="Музыка и звук">
+      <button class="sound-button" id="soundButton" title="Выключить звук" aria-label="Выключить звук">⌁</button>
       <button class="music-button" id="musicButton" title="Выключить музыку (M)" aria-label="Выключить музыку">♪</button>
       <button class="music-button" id="playerButton" title="Музыкальный плеер" aria-label="Музыкальный плеер">♫</button>
       <div class="music-player hidden" id="musicPlayer" role="dialog" aria-label="Музыкальный плеер">
@@ -11249,13 +11248,17 @@
           if (typeof s.shuffle === 'boolean') player.shuffle = s.shuffle;
           if (typeof s.auto === 'boolean') player.auto = s.auto;
           if (typeof s.current === 'number' && FC28_MUSIC_TRACKS[s.current]) player.current = s.current;
+          // Вкл/выкл звука и музыки переживают перезагрузку страницы.
+          if (typeof s.soundOn === 'boolean') soundOn = s.soundOn;
+          if (typeof s.musicOn === 'boolean') musicOn = s.musicOn;
         }
       } catch (e) { /* приватный режим */ }
       function playerSave() {
         try {
           localStorage.setItem(MUS_KEY, JSON.stringify({
             volume: player.volume, shuffle: player.shuffle,
-            auto: player.auto, current: player.current
+            auto: player.auto, current: player.current,
+            soundOn: soundOn, musicOn: musicOn
           }));
         } catch (e) { /* приватный режим */ }
       }
@@ -11700,6 +11703,7 @@
         musicOn = !musicOn;
         initAudio();
         musicSync(true);
+        playerSave();
         if (musicOn) tone(660, .06, 'square', .02);
         return musicOn;
       }
@@ -16462,6 +16466,11 @@ function updateHUD() {
         const typing = typingTarget && (typingTarget.tagName === 'INPUT' ||
           typingTarget.tagName === 'TEXTAREA' || typingTarget.isContentEditable);
         if (typing) return;
+        // Esc сначала закрывает открытый плеер — как верхний слой.
+        if (!e.repeat && e.code === 'Escape') {
+          const mp = $('musicPlayer');
+          if (mp && !mp.classList.contains('hidden')) { mp.classList.add('hidden'); return; }
+        }
         if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
         if (!keys[e.code]) pressed[e.code] = true;
         keys[e.code] = true;
@@ -20449,8 +20458,11 @@ function updateHUD() {
       function musicButtonSync() {
         const b = $('musicButton');
         if (!b) return;
-        b.classList.toggle('off', !musicOn);
-        b.title = musicOn ? 'Выключить музыку (M)' : 'Включить музыку (M)';
+        // Общий выключатель (⌁) тоже гасит музыку — значок не должен врать.
+        const on = musicOn && soundOn;
+        b.classList.toggle('off', !on);
+        b.title = !soundOn ? 'Звук выключен — включите кнопкой ⌁'
+          : musicOn ? 'Выключить музыку (M)' : 'Включить музыку (M)';
         b.setAttribute('aria-label', b.title);
       }
       function soundButtonSync() {
@@ -20468,6 +20480,8 @@ function updateHUD() {
         initAudio();
         musicSync();
         soundButtonSync();
+        musicButtonSync(); // общий выключатель гасит и значок музыки
+        playerSave();
         if (soundOn) tone(520, .07, 'sine', .025);
       }
       $('musicButton').addEventListener('click', () => { musicToggle(); musicButtonSync(); });
@@ -20477,6 +20491,7 @@ function updateHUD() {
       $('soundButton').addEventListener('click', soundToggle);
       $('casinoSoundButton').addEventListener('click', soundToggle);
       soundButtonSync();
+      musicButtonSync(); // применить сохранённые вкл/выкл при старте
 
       // ——— Музыкальный плеер: список20 треков, транспорт, громкость ———
       function playerSync() {
@@ -20516,6 +20531,7 @@ function updateHUD() {
         const panel = $('musicPlayer');
         const show = force != null ? force : panel.classList.contains('hidden');
         panel.classList.toggle('hidden', !show);
+        $('playerButton').setAttribute('aria-expanded', show ? 'true' : 'false');
         if (show) { initAudio(); playerSync(); }
       }
       $('playerButton').addEventListener('click', () => playerToggle());

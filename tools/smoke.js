@@ -786,6 +786,43 @@ async function main() {
     return 'жест → gain ' + Number(out.busGain).toFixed(3) + ' · колоды ' + out.decks + ' · осцилляторов ' + out.osc;
   });
 
+  // ——— T20: управление звуком — единый кластер, сохранение, честные значки ———
+  check('T20 · звук: кнопки в musicRoot, вкл/выкл сохраняется, Esc закрывает плеер', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const res = {};
+      const root = document.getElementById('musicRoot');
+      const frame = document.querySelector('.game-frame');
+      res.soundInRoot = root.contains(document.getElementById('soundButton'));
+      res.soundInFrame = frame.contains(document.getElementById('soundButton'));
+      res.musicInRoot = root.contains(document.getElementById('musicButton'));
+      // Вкл/выкл переживает перезагрузку: пишем в localStorage
+      const wasSound = soundOn, wasMusic = musicOn;
+      soundToggle(); musicToggle();
+      const saved = JSON.parse(localStorage.getItem('fc28-music-v1') || '{}');
+      res.savedFlags = saved.soundOn === soundOn && saved.musicOn === musicOn;
+      // Честный значок: общий выключатель гасит и музыку
+      soundOn = false; musicOn = true; musicButtonSync();
+      res.offWhenMuted = document.getElementById('musicButton').classList.contains('off');
+      soundOn = true; musicOn = true; musicButtonSync();
+      res.onWhenBoth = !document.getElementById('musicButton').classList.contains('off');
+      // Esc закрывает открытый плеер
+      document.getElementById('playerButton').click();
+      res.opened = !document.getElementById('musicPlayer').classList.contains('hidden');
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+      res.escClosed = document.getElementById('musicPlayer').classList.contains('hidden');
+      // Вернуть состояние, как было до теста
+      soundOn = wasSound; musicOn = wasMusic;
+      musicButtonSync(); soundButtonSync(); playerSave();
+      return JSON.stringify(res);
+    })()`));
+    assert(out.soundInRoot && !out.soundInFrame && out.musicInRoot,
+      'кнопки не в общем кластере: ' + JSON.stringify(out));
+    assert(out.savedFlags, 'вкл/выкл не сохраняется в localStorage: ' + JSON.stringify(out));
+    assert(out.offWhenMuted && out.onWhenBoth, 'значок музыки врёт: ' + JSON.stringify(out));
+    assert(out.opened && out.escClosed, 'Esc не закрывает плеер: ' + JSON.stringify(out));
+    return 'кластер ✓ · сохранение ✓ · значки ✓ · Esc ✓';
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
