@@ -5073,11 +5073,13 @@
                   <div class="club-social-actions">
                     <button class="club-social-btn flirt" id="clubFlirtButton">Лёгкий флирт <small id="clubFlirtState">один раз за вечер</small></button>
                     <button class="club-social-btn" id="clubGiftToggle" aria-expanded="false">Подарок <small>общая касса карьеры</small></button>
+                    <button class="club-social-btn drink" id="clubDrinkToggle" aria-expanded="false">Напиток <small id="clubDrinkState">один за вечер</small></button>
                     <button class="club-social-btn date" id="clubDateButton">Предложить свидание <small id="clubDateButtonState">позже</small></button>
                     <button class="club-social-btn invite" id="clubInviteButton">Позвать на матч <small>позже</small></button>
                     <button class="club-social-btn apology hidden" id="clubApologyButton">Извиниться <small id="clubApologyState">поговорить</small></button>
                   </div>
                   <div class="club-gift-picker hidden" id="clubGiftPicker"></div>
+                  <div class="club-gift-picker hidden" id="clubDrinkPicker"></div>
                   <p class="club-relationship-note" id="clubRelationshipNote" aria-live="polite"></p>
                 </div>
               </div>
@@ -6068,6 +6070,22 @@
           done: 'Ложа закреплена за клубом.' }
       ];
 
+      // ——— Барная карта: микро-действия вместо крупных подарков ———
+      // Мягкие напитки не добавляют похмелье и поднимают репутацию бара,
+      // крепкие дают больше комфорта, но +1 к тяжёлым эпизодам.
+      const CLUB_DRINKS = [
+        { id: 'water', name: 'Вода с лимоном', price: 150, comfort: 2, soft: true },
+        { id: 'coffee', name: 'Кофе', price: 250, comfort: 2, soft: true },
+        { id: 'tea', name: 'Чай с имбирём', price: 300, comfort: 2, soft: true },
+        { id: 'beer', name: 'Пиво', price: 450, comfort: 3, strong: true },
+        { id: 'cocktail', name: 'Коктейль', price: 750, comfort: 4, strong: true }
+      ];
+      const CLUB_FAVORITE_DRINK = Object.freeze({
+        raya: 'beer', lina: 'coffee', vlada: 'tea',
+        nika: 'cocktail', elina: 'water', kira: 'coffee',
+        mika: 'cocktail', valentina: 'tea'
+      });
+
       const CLUB_ROOM2_ART = Object.freeze({
         background: 'assets/bar-zazhigalka-room2-seated-background.png',
         arrow: 'assets/ui/club-room-arrow.svg',
@@ -6451,6 +6469,7 @@
       let clubCurrentView = 'guests';
       let clubSelectedGuestId = null;
       let clubGiftPickerOpen = false;
+      let clubDrinkPickerOpen = false;
       let clubAdminTouchActivationAt = -Infinity;
       let clubCutsceneGuestId = null;
       let clubCutsceneAfter = null;
@@ -6657,7 +6676,7 @@
           lastMutualPromptNight: -1, lastRomancePromptNight: -1, kissed: false,
           roomActs: { night: -1, kiss: -1, game300: -1, otkup: -1 },
           spentOn: 0, elinaLuxuryGiftGiven: false,
-          needsApology: false, lastApologyNight: -1
+          needsApology: false, lastApologyNight: -1, drinkNight: -1
         };
       }
 
@@ -6685,6 +6704,7 @@
         out.lastCheckInNight = Number.isFinite(value.lastCheckInNight) ? clamp(Math.round(value.lastCheckInNight), 0, 1000000) : 0;
         out.lastContactNight = Number.isFinite(value.lastContactNight) ? clamp(Math.round(value.lastContactNight), 0, currentNight) : currentNight;
         out.lastFlirtNight = Number.isFinite(value.lastFlirtNight) ? Math.max(-1, Math.round(value.lastFlirtNight)) : -1;
+        out.drinkNight = Number.isFinite(value.drinkNight) ? Math.round(value.drinkNight) : -1;
         out.dateStage = Number.isFinite(value.dateStage) ? clamp(Math.round(value.dateStage), 0, 3) : 0;
         out.datePending = !!value.datePending && out.dateStage < 3;
         out.lastDateNight = Number.isFinite(value.lastDateNight) ? Math.max(-1, Math.round(value.lastDateNight)) : -1;
@@ -6735,7 +6755,11 @@
       }
 
       function clubNormalize(c) {
-        const out = { card: false, dj: false, vip: false, vipRoomUnlocked: false, nights: 0, mom: 0, hang: 0, spent: 0, visits: 0, night: 0, giftCycle: null, guests: {} };
+        const out = { card: false, dj: false, vip: false, vipRoomUnlocked: false, nights: 0, mom: 0, hang: 0, spent: 0, visits: 0, night: 0, giftCycle: null, guests: {},
+          actions: 3, rep: 0, lastOutcome: null, outcomeShown: false,
+          eventNight: -1, eventKind: null, eventResolved: true,
+          karaokeNight: -1, foosNight: -1, quizNight: -1,
+          foosWins: 0, foosLosses: 0, karaokeBest: 0 };
         if (c && typeof c === 'object') {
           out.card = !!c.card; out.dj = !!c.dj; out.vip = !!c.vip; out.vipRoomUnlocked = !!c.vipRoomUnlocked;
           out.nights = Number.isFinite(c.nights) ? clamp(Math.round(c.nights), 0, 9) : 0;
@@ -6745,6 +6769,19 @@
           out.visits = Number.isFinite(c.visits) ? Math.max(0, Math.round(c.visits)) : 0;
           out.night = Number.isFinite(c.night) ? clamp(Math.round(c.night), 0, 1000000) : 0;
           out.giftCycle = Number.isFinite(c.giftCycle) ? Math.max(0, Math.round(c.giftCycle)) : null;
+          out.actions = Number.isFinite(c.actions) ? clamp(Math.round(c.actions), 0, 4) : 3;
+          out.rep = Number.isFinite(c.rep) ? clamp(Math.round(c.rep), 0, 100) : 0;
+          out.lastOutcome = ['win', 'draw', 'loss'].includes(c.lastOutcome) ? c.lastOutcome : null;
+          out.outcomeShown = !!c.outcomeShown;
+          out.eventNight = Number.isFinite(c.eventNight) ? Math.round(c.eventNight) : -1;
+          out.eventKind = ['concert', 'press', 'team'].includes(c.eventKind) ? c.eventKind : null;
+          out.eventResolved = c.eventResolved !== false;
+          out.karaokeNight = Number.isFinite(c.karaokeNight) ? Math.round(c.karaokeNight) : -1;
+          out.foosNight = Number.isFinite(c.foosNight) ? Math.round(c.foosNight) : -1;
+          out.quizNight = Number.isFinite(c.quizNight) ? Math.round(c.quizNight) : -1;
+          out.foosWins = Number.isFinite(c.foosWins) ? Math.max(0, Math.round(c.foosWins)) : 0;
+          out.foosLosses = Number.isFinite(c.foosLosses) ? Math.max(0, Math.round(c.foosLosses)) : 0;
+          out.karaokeBest = Number.isFinite(c.karaokeBest) ? clamp(Math.round(c.karaokeBest), 0, 3) : 0;
         }
         for (const guest of CLUB_GUESTS) {
           const saved = c && c.guests && typeof c.guests === 'object' ? c.guests[guest.id] : null;
@@ -7169,9 +7206,10 @@
         }
 
         const currentNight = clubState().night;
+        const noActions = clubState().actions <= 0;
         const progress = clubRefreshRelationshipProgress(relation);
         const flirtButton = $('clubFlirtButton');
-        flirtButton.disabled = !!gate || !progress.pleasant || relation.datePending || relation.lastFlirtNight === currentNight;
+        flirtButton.disabled = !!gate || !progress.pleasant || relation.datePending || relation.lastFlirtNight === currentNight || noActions;
         $('clubFlirtState').textContent = gate ? 'сначала выполните условие'
           : relation.datePending ? 'сейчас идёт встреча'
           : !progress.pleasant ? 'сначала познакомьтесь'
@@ -7179,13 +7217,13 @@
           : 'один раз за вечер';
         const giftToggle = $('clubGiftToggle');
         if (gate && !gate.allowGifts) clubGiftPickerOpen = false;
-        giftToggle.disabled = relation.datePending || (!!gate && !gate.allowGifts);
+        giftToggle.disabled = relation.datePending || (!!gate && !gate.allowGifts) || noActions;
         giftToggle.setAttribute('aria-expanded', clubGiftPickerOpen ? 'true' : 'false');
         giftToggle.querySelector('small').textContent = gate && gate.kind === 'elina-spend'
           ? 'на Элину · ' + moneyFormat(relation.spentOn) + ' / ' + moneyFormat(CLUB_ELINA_SPEND_GATE)
           : 'общая касса · ' + clubGiftRefreshText();
         const matchButton = $('clubInviteButton');
-        matchButton.disabled = !!gate || relation.datePending || relation.invited || !clubMeetsMatchRequirement(relation);
+        matchButton.disabled = !!gate || relation.datePending || relation.invited || !clubMeetsMatchRequirement(relation) || noActions;
         matchButton.querySelector('small').textContent = gate ? 'сначала выполните условие'
           : relation.datePending ? 'сейчас идёт встреча'
           : relation.invited ? 'она ждёт ближайший матч'
@@ -7196,7 +7234,7 @@
         const dateButton = $('clubDateButton');
         const req = relation.dateStage < CLUB_DATE_REQUIREMENTS.length ? clubDateRequirement(relation.dateStage) : null;
         const dateReady = !!req && clubMeetsDateRequirement(relation, req);
-        dateButton.disabled = !!gate || relation.datePending || !req || relation.lastDateNight === currentNight || !dateReady;
+        dateButton.disabled = !!gate || relation.datePending || !req || relation.lastDateNight === currentNight || !dateReady || noActions;
         $('clubDateButtonState').textContent = gate ? 'сначала выполните условие'
           : relation.datePending ? 'сейчас идёт встреча'
           : !req ? 'все встречи завершены'
@@ -7220,8 +7258,90 @@
           const buttonLabel = given ? 'Уже подарен' : poor ? 'Не хватает · ' + moneyFormat(gift.price - profile.money) : 'Подарить · ' + moneyFormat(gift.price);
           return '<article class="club-gift-card"><b>' + clubEscapeHTML(gift.name) + '</b>' +
             '<span>' + clubEscapeHTML(gift.desc) + '</span>' +
-            '<button data-club-gift="' + gift.id + '"' + (given || poor || relation.datePending || (!!gate && !gate.allowGifts) ? ' disabled' : '') + '>' + buttonLabel + '</button></article>';
+            '<button data-club-gift="' + gift.id + '"' + (given || poor || relation.datePending || (!!gate && !gate.allowGifts) || noActions ? ' disabled' : '') + '>' + buttonLabel + '</button></article>';
         }).join('');
+        // Барная карта: напиток как микро-действие — один за вечер на гостью.
+        const drankTonight = relation.drinkNight === currentNight;
+        if (drankTonight || relation.datePending) clubDrinkPickerOpen = false;
+        const drinkToggle = $('clubDrinkToggle');
+        drinkToggle.disabled = !!gate || relation.datePending || drankTonight || noActions;
+        drinkToggle.setAttribute('aria-expanded', clubDrinkPickerOpen ? 'true' : 'false');
+        drinkToggle.querySelector('small').textContent = drankTonight ? 'уже заказан'
+          : noActions ? 'вечер заканчивается'
+          : 'один за вечер · от ' + moneyFormat(clubDrinkPrice(CLUB_DRINKS[0]));
+        const drinkPicker = $('clubDrinkPicker');
+        drinkPicker.classList.toggle('hidden', !clubDrinkPickerOpen);
+        drinkPicker.innerHTML = CLUB_DRINKS.map(drink => {
+          const price = clubDrinkPrice(drink);
+          const fav = CLUB_FAVORITE_DRINK[guest.id] === drink.id;
+          const poor = profile.money < price;
+          const label = (drink.strong ? 'Крепкий · ' : 'Мягкий · ') + moneyFormat(price);
+          const effect = drink.strong
+            ? 'Комфорт +' + drink.comfort + ' · +1 к похмелью'
+            : 'Комфорт +' + drink.comfort + ' · без похмелья';
+          return '<article class="club-gift-card"><b>' + clubEscapeHTML(drink.name) + (fav ? ' · её' : '') + '</b>' +
+            '<span>' + effect + (fav ? ' · любимый напиток: +1 к симпатии' : '') + '</span>' +
+            '<button data-club-drink="' + drink.id + '"' + (poor || drankTonight || noActions ? ' disabled' : '') + '>' + (poor ? 'Не хватает' : label) + '</button></article>';
+        }).join('');
+      }
+
+      // ——— Вечер: действия, репутация бара, атмосфера после матча ———
+      function clubActionsMax() { return clubRepStatus().key === 'legend' ? 4 : 3; }
+      function clubSpendAction() {
+        const c = clubState();
+        if (c.actions <= 0) {
+          clubRender('Вечер заканчивается: действий больше не осталось. Можно посмотреть бар и кассу.');
+          return false;
+        }
+        c.actions--;
+        return true;
+      }
+      function clubRepStatus() {
+        const rep = clubState().rep;
+        return rep >= 70 ? { key: 'legend', label: 'легенда вечера' }
+          : rep >= 40 ? { key: 'regular', label: 'свой человек' }
+          : rep >= 15 ? { key: 'known', label: 'знакомый' }
+          : { key: 'new', label: 'новичок' };
+      }
+      function clubRepAdd(n) {
+        const c = clubState();
+        const before = c.rep;
+        c.rep = clamp(c.rep + n, 0, 100);
+        return c.rep - before;
+      }
+      function clubDrinkPrice(drink) {
+        const c = clubState();
+        let price = drink.price;
+        if (c.card) price = Math.round(price * .9);
+        if (clubRepStatus().key !== 'new') price = Math.round(price * .9);
+        return price;
+      }
+      // Победа наполняет зал, поражение делает его тихим. Применяется
+      // один раз — на первом визите после матча.
+      function clubAtmosphereApply() {
+        const c = clubState();
+        c.atmosphereLine = '';
+        if (!c.lastOutcome || c.outcomeShown) return;
+        c.outcomeShown = true;
+        if (c.lastOutcome === 'win') {
+          for (const guest of CLUB_GUESTS) {
+            const r = clubGuestState(guest.id);
+            if (['hurt', 'guarded', 'displeased'].includes(r.emotion)) continue;
+            r.score = clamp(r.score + 1, 0, 100);
+            r.comfort = clamp(r.comfort + 1, 0, 100);
+            r.lastContactNight = c.night;
+          }
+          clubRepAdd(2);
+          c.atmosphereLine = 'Бар полон после победы: настроение поднялось у всех.';
+        } else if (c.lastOutcome === 'loss') {
+          for (const guest of CLUB_GUESTS) {
+            const r = clubGuestState(guest.id);
+            if (['hurt', 'guarded', 'displeased'].includes(r.emotion)) continue;
+            r.comfort = clamp(r.comfort + 2, 0, 100);
+            r.lastContactNight = c.night;
+          }
+          c.atmosphereLine = 'Тихий угол после поражения: здесь слушают лучше, чем советуют.';
+        }
       }
 
       function clubPrice(item) {
@@ -7295,6 +7415,9 @@
         if (c.card) state.push('карта гостя');
         if (c.dj) state.push('свой трек');
         if (c.hang > 0) state.push('тяжёлых эпизодов: ' + c.hang);
+        if (c.atmosphereLine) state.push(c.lastOutcome === 'win' ? 'бар полон после победы' : 'тихий угол после поражения');
+        state.push('действий вечера: ' + c.actions + '/' + clubActionsMax());
+        state.push('репутация: ' + clubRepStatus().label + ' · ' + c.rep);
         $('clubState').textContent = state.length ? state.join(' · ') : 'пока без планов';
         $('clubCycle').textContent = 'Вечер ' + c.night + ' · разговоры и встречи';
         $('clubList').innerHTML = CLUB_ITEMS.map(item => {
@@ -7332,6 +7455,7 @@
         const current = clubCurrentScene(guest, relation);
         const option = current.scene && current.scene.options[index];
         if (!option || current.type === 'locked') return;
+        if (!clubSpendAction()) return;
         const effect = clubEffectForOption(option);
         clubApplyEffect(relation, effect);
         if (current.type === 'story' || current.type === 'checkin') {
@@ -7404,6 +7528,7 @@
         const relation = clubGuestState(guest.id);
         if (clubGuestGate(guest, relation) || !clubRefreshRelationshipProgress(relation).pleasant ||
             relation.datePending || relation.lastFlirtNight === c.night) return;
+        if (!clubSpendAction()) return;
         relation.lastFlirtNight = c.night;
         relation.flirts++;
         let effect, line;
@@ -7429,6 +7554,49 @@
         clubRender(relation.note);
       }
 
+      // Напиток из барной карты: микро-действие, одно на гостью за вечер.
+      function clubDrink(id) {
+        const guest = CLUB_GUESTS.find(item => item.id === clubSelectedGuestId);
+        const drink = CLUB_DRINKS.find(item => item.id === id);
+        if (!guest || !drink) return;
+        const relation = clubGuestState(guest.id);
+        const gate = clubGuestGate(guest, relation);
+        if (gate && !gate.allowGifts) return;
+        if (relation.datePending || relation.drinkNight === clubState().night) return;
+        if (!clubSpendAction()) return;
+        const price = clubDrinkPrice(drink);
+        if (!moneySpend(price, CLUB.name + ' · напиток ' + drink.name.toLowerCase())) {
+          clubRender('В общей кассе не хватает ' + moneyFormat(price - profile.money) + '.');
+          return;
+        }
+        const c = clubState();
+        c.spent += price;
+        c.visits++;
+        relation.spentOn = Math.min(1000000000, relation.spentOn + price);
+        relation.drinkNight = c.night;
+        relation.lastContactNight = c.night;
+        const fav = CLUB_FAVORITE_DRINK[guest.id] === drink.id;
+        const soft = !!drink.soft;
+        const comfort = drink.comfort + (fav ? 1 : 0) + (clubRepStatus().key === 'regular' ? 1 : 0);
+        relation.comfort = clamp(relation.comfort + comfort, 0, 100);
+        if (fav) relation.score = clamp(relation.score + 1, 0, 100);
+        if (soft) clubRepAdd(1);
+        let hangNote = '';
+        if (drink.strong) {
+          c.hang = Math.min(9, c.hang + 1);
+          hangNote = ' +1 к похмелью.';
+        }
+        relation.line = fav
+          ? guest.name + ' узнаёт свой напиток: «Значит, ты слушал. Это уже не случайность».'
+          : guest.name + ' берёт ' + drink.name.toLowerCase() + ' и наконец выдыхает: «Вот теперь можно поговорить».';
+        relation.note = 'Напиток «' + drink.name + '» · −' + moneyFormat(price) + ' · комфорт +' + comfort + '.' + hangNote;
+        profileSave();
+        clubDrinkPickerOpen = false;
+        hubSync();
+        sfx('whistle');
+        clubRender(relation.note);
+      }
+
       function clubGift(id) {
         const guest = CLUB_GUESTS.find(item => item.id === clubSelectedGuestId);
         const gift = CLUB_GIFTS.find(item => item.id === id);
@@ -7441,6 +7609,7 @@
         const luxuryGift = gift.id === CLUB_ELINA_LUXURY_GIFT_ID;
         const alreadyGiven = luxuryGift ? relation.elinaLuxuryGiftGiven : relation.gifts.includes(gift.id);
         if (relation.datePending || alreadyGiven) return;
+        if (!clubSpendAction()) return;
         if (!moneySpend(gift.price, CLUB.name + ' · подарок ' + gift.name.toLowerCase())) {
           clubRender('В общей кассе не хватает ' + moneyFormat(gift.price - profile.money) + '.');
           return;
@@ -7486,6 +7655,7 @@
         if (!guest) return;
         const relation = clubGuestState(guest.id);
         if (clubGuestGate(guest, relation) || relation.datePending || relation.invited || !clubMeetsMatchRequirement(relation)) return;
+        if (!clubSpendAction()) return;
         clubApplyEffect(relation, { affinity: 6, trust: 4, comfort: 3, emotion: 'warm' });
         relation.invited = true;
         relation.line = guest.inviteReply;
@@ -7503,6 +7673,7 @@
         const relation = clubGuestState(guest.id);
         const requirement = relation.dateStage < CLUB_DATE_REQUIREMENTS.length ? clubDateRequirement(relation.dateStage) : null;
         if (clubGuestGate(guest, relation) || !requirement || relation.datePending || relation.lastDateNight === c.night || !clubMeetsDateRequirement(relation, requirement)) return;
+        if (!clubSpendAction()) return;
         const date = guest.dates[relation.dateStage];
         relation.datePending = true;
         relation.lastDateNight = c.night;
@@ -7529,6 +7700,11 @@
           outcome = ourPen > theirPen ? 'win' : 'loss';
         }
         let touched = false;
+        // Атмосфера зала на следующий визит: победа полонит бар,
+        // поражение оставляет тихий угол.
+        const resolveClub = clubState();
+        resolveClub.lastOutcome = outcome;
+        resolveClub.outcomeShown = false;
         for (const guest of CLUB_GUESTS) {
           const relation = clubGuestState(guest.id);
           if (!relation.invited) continue;
@@ -7594,6 +7770,9 @@
         const c = clubState();
         c.visits++;
         c.night = Math.min(1000000, c.night + 1);
+        c.actions = clubActionsMax();
+        clubRepAdd(1);
+        clubAtmosphereApply();
         clubCoolIdleRelationships();
         for (const guest of CLUB_GUESTS) {
           const relation = clubGuestState(guest.id);
@@ -7605,7 +7784,7 @@
         }
         profileSave();
         clubShowGuestList();
-        clubRender();
+        clubRender(c.atmosphereLine || undefined);
         hubSync();
         musicSync(true);
         const pending = CLUB_GUESTS.find(item => clubGuestState(item.id).pendingCutscene);

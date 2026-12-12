@@ -514,6 +514,69 @@ async function main() {
     return 'loose x=' + out.x + ' · герой ' + out.dh + 'px · защитники ' + out.dd.join('/');
   });
 
+  // ——— T15: бар — действия вечера, барная карта, атмосфера, репутация ———
+  check('T15 · бар: напитки, действия вечера, атмосфера, репутация', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const res = {};
+      profile.money = 100000;
+      profile.club = clubNormalize(null);
+      const c = clubState();
+      c.night = 5;
+      clubSelectedGuestId = 'raya';
+      const r = clubGuestState('raya');
+      r.emotion = 'warm';
+      const comfort0 = r.comfort;
+      const score0 = r.score;
+      // Крепкий любимый напиток (пиво Рая): +к похмелью, +комфорт, −деньги
+      clubDrink('beer');
+      res.drink = { night: r.drinkNight === 5, hang: c.hang, comfortUp: r.comfort > comfort0,
+        spent: c.spent, scoreUp: r.score - score0, actions: c.actions };
+      // Второй напиток той же гостье в ту же ночь — блок до списания действий
+      const spent1 = c.spent; const actions1 = c.actions;
+      clubDrink('water');
+      res.drinkAgain = { spentSame: c.spent === spent1, actionsSame: c.actions === actions1,
+        nightStill: r.drinkNight === 5 };
+      // Мягкий напиток другой гостье: репутация +1, похмелье не растёт
+      clubSelectedGuestId = 'lina';
+      clubDrink('coffee');
+      res.soft = { rep: c.rep, hang: c.hang };
+      // Лимит действий вечера
+      c.actions = 0;
+      res.actionsBlocked = clubSpendAction() === false;
+      res.actionsAfter = c.actions;
+      res.actionsMax = clubActionsMax();
+      c.actions = res.actionsMax;
+      res.spendWorks = clubSpendAction() === true && c.actions === res.actionsMax - 1;
+      // Атмосфера после победы
+      const rayaScore = r.score;
+      c.lastOutcome = 'win'; c.outcomeShown = false;
+      clubAtmosphereApply();
+      res.atm = { shown: c.outcomeShown, rep: c.rep, line: !!c.atmosphereLine,
+        rayaScoreUp: r.score - rayaScore };
+      // Легенда вечера получает четвёртое действие
+      c.rep = 70;
+      res.legend = { status: clubRepStatus().key, max: clubActionsMax() };
+      return JSON.stringify(res);
+    })()`));
+    assert(out.drink.night === true, 'напиток не записан на ночь');
+    assert(out.drink.hang === 1, 'похмелье после крепкого: ' + out.drink.hang);
+    assert(out.drink.comfortUp, 'комфорт не вырос');
+    assert(out.drink.spent >= 450, 'траты: ' + out.drink.spent);
+    assert(out.drink.actions === 2, 'действия после напитка: ' + out.drink.actions);
+    assert(out.drink.scoreUp === 1, 'симпатия за любимый напиток: ' + out.drink.scoreUp);
+    assert(out.drinkAgain.spentSame && out.drinkAgain.actionsSame && out.drinkAgain.nightStill,
+      'повторный напиток не заблокирован: ' + JSON.stringify(out.drinkAgain));
+    assert(out.soft.rep === 1 && out.soft.hang === 1,
+      'мягкий напиток: rep=' + out.soft.rep + ' hang=' + out.soft.hang);
+    assert(out.actionsBlocked && out.actionsAfter === 0, 'лимит действий не срабатывает');
+    assert(out.actionsMax === 3 && out.spendWorks, 'максимум действий: ' + out.actionsMax);
+    assert(out.atm.shown && out.atm.rep === 3 && out.atm.line && out.atm.rayaScoreUp === 1,
+      'атмосфера победы: ' + JSON.stringify(out.atm));
+    assert(out.legend.status === 'legend' && out.legend.max === 4,
+      'легенда: ' + JSON.stringify(out.legend));
+    return 'напиток +2 действия · реп ' + out.soft.rep + '→' + out.atm.rep + ' · легенда ' + out.legend.max;
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
