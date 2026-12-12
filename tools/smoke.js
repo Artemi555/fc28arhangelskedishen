@@ -714,6 +714,78 @@ async function main() {
     return 'musicRoot z45 · список ' + out.listCount + ' треков · плеер открывается';
   });
 
+  // ——— T19: звук — шина выходит из нуля после первого жеста ———
+  check('T19 · звук: синк до жеста не оставляет шину на нуле, контекст звучит', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const log = { resume: 0, oscStarted: 0 };
+      const param = initial => ({
+        value: initial,
+        setValueAtTime(v) { this.value = v; },
+        linearRampToValueAtTime(v) { this.value = v; },
+        exponentialRampToValueAtTime(v) { this.value = v; },
+        setTargetAtTime(v) { this.value = v; },
+        cancelScheduledValues() {}
+      });
+      class MockGain {
+        constructor() { this.gain = param(0); }
+        connect(node) { return node; }
+        disconnect() {}
+      }
+      class MockOsc {
+        constructor() { this.frequency = param(440); this.detune = param(0); this.type = 'sine'; }
+        connect(node) { return node; }
+        start() { log.oscStarted++; }
+        stop() {}
+      }
+      class MockFilter {
+        constructor() { this.frequency = param(350); this.Q = param(1); this.type = 'lowpass'; }
+        connect(node) { return node; }
+      }
+      class MockComp {
+        constructor() {
+          this.threshold = param(0); this.knee = param(0); this.ratio = param(12);
+          this.attack = param(.003); this.release = param(.25);
+        }
+        connect(node) { return node; }
+      }
+      class MockAC {
+        constructor() { this.state = 'suspended'; this.sampleRate = 44100; this.currentTime = 0; this.destination = {}; }
+        resume() { log.resume++; this.state = 'running'; return Promise.resolve(); }
+        createGain() { return new MockGain(); }
+        createOscillator() { return new MockOsc(); }
+        createBiquadFilter() { return new MockFilter(); }
+        createDynamicsCompressor() { return new MockComp(); }
+        createBuffer(ch, len) { return { getChannelData: () => new Float32Array(len) }; }
+        createBufferSource() { return { buffer: null, connect: n => n, start() {}, stop() {} }; }
+      }
+      window.AudioContext = MockAC;
+      if (MUS.timer) { clearInterval(MUS.timer); MUS.timer = null; }
+      audio = null; MUS.bus = null; MUS.broken = false; MUS.decks = [];
+      MUS.level = -1; MUS.currentDeck = null; MUS.cache = new Map();
+      player.playing = true; player.pinned = false; player.auto = true;
+      // Яд: синки до жеста — так делает игровой цикл каждый кадр
+      mode = 'menu'; musicSync(); musicSync();
+      const res = { poisonLevel: MUS.level };
+      // Первый жест пользователя
+      initAudio();
+      res.state = audio.state;
+      res.resumeCalls = log.resume;
+      res.busGain = MUS.bus ? MUS.bus.gain.value : -1;
+      res.broken = MUS.broken;
+      res.decks = MUS.decks.length;
+      res.level = MUS.level;
+      res.osc = log.oscStarted;
+      return JSON.stringify(res);
+    })()`));
+    assert(out.poisonLevel > 0, 'синк до жеста не выставил уровень: ' + out.poisonLevel);
+    assert(out.state === 'running' && out.resumeCalls === 1,
+      'контекст не проснулся: ' + JSON.stringify(out));
+    assert(out.broken === false, 'движок помечен broken');
+    assert(out.busGain > 0, 'ШИНА НА НУЛЕ — музыка неслышна: gain=' + out.busGain);
+    assert(out.decks >= 1, 'колода не стартовала: ' + out.decks);
+    return 'жест → gain ' + Number(out.busGain).toFixed(3) + ' · колоды ' + out.decks + ' · осцилляторов ' + out.osc;
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
