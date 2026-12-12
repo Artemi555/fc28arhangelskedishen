@@ -396,6 +396,63 @@
       border-color: var(--acid);
       background: var(--acid);
     }
+    #playerButton.music-button { right: 174px; }
+    .music-player {
+      position: absolute;
+      top: 70px;
+      right: 18px;
+      z-index: 9;
+      width: min(274px, calc(100% - 36px));
+      padding: 10px 12px 12px;
+      border: 1px solid var(--line);
+      background: rgba(6, 9, 13, .97);
+      color: var(--ink);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+    }
+    .music-player.hidden { display: none; }
+    .mp-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; }
+    .mp-num { font: 800 11px/1 ui-monospace, 'Cascadia Mono', monospace; color: var(--acid); letter-spacing: .06em; }
+    .mp-meta { display: flex; flex-direction: column; min-width: 0; }
+    .mp-meta b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mp-meta span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+    .mp-controls { display: flex; gap: 6px; margin-bottom: 8px; }
+    .mp-controls button {
+      flex: 1;
+      height: 30px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .04);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mp-controls button:hover { border-color: var(--acid); color: var(--acid); }
+    .mp-controls .mp-play { flex: 1.4; }
+    .mp-controls button.on { background: var(--acid); border-color: var(--acid); color: #05070a; }
+    .mp-volume { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+    .mp-volume input { flex: 1; accent-color: var(--acid); }
+    .mp-list { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+    .mp-list button {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      padding: 4px 6px;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .mp-list button:hover { background: rgba(255, 255, 255, .06); }
+    .mp-list button.current { background: rgba(190, 255, 0, .14); color: var(--acid); }
+    .mp-list .mp-idx { font: 700 10px/1 ui-monospace, 'Cascadia Mono', monospace; color: var(--muted); min-width: 18px; }
+    .mp-list .mp-style { margin-left: auto; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    /* Плеер прячется под оверлеями — как и кнопки звука. */
+    .game-frame:has(.overlay:not(.hidden)) .music-player,
+    .game-frame:has(#clubOverlay:not(.hidden)) .music-player,
+    body:has(#screenRoot > .screen-overlay:not(.hidden)) .game-frame .music-player { opacity: 0; pointer-events: none; visibility: hidden; }
     .bottom-hud {
       position: absolute;
       left: 20px;
@@ -1464,6 +1521,8 @@
       .sound-button { right: 9px; }
       .music-button { right: 48px; }
       .pause-button { right: 87px; }
+      #playerButton.music-button { right: 126px; }
+      .music-player { top: 50px; right: 9px; width: min(274px, calc(100% - 18px)); }
       .bottom-hud { left: 10px; right: 10px; bottom: 10px; gap: 10px; }
       .condition { width: 150px; padding: 8px 10px; }
       .condition-row { margin-bottom: 5px; font-size: 9px; }
@@ -4629,6 +4688,25 @@
 
       <button class="pause-button" id="pauseButton" title="Пауза (P)" aria-label="Пауза">Ⅱ</button>
       <button class="music-button" id="musicButton" title="Выключить музыку (M)" aria-label="Выключить музыку">♪</button>
+      <button class="music-button" id="playerButton" title="Музыкальный плеер" aria-label="Музыкальный плеер">♫</button>
+      <div class="music-player hidden" id="musicPlayer" role="dialog" aria-label="Музыкальный плеер">
+        <div class="mp-head">
+          <span class="mp-num" id="mpNum">1/20</span>
+          <div class="mp-meta">
+            <b id="mpTitle">—</b>
+            <span id="mpStyle">—</span>
+          </div>
+        </div>
+        <div class="mp-controls">
+          <button id="mpPrev" title="Предыдущий трек" aria-label="Предыдущий трек">⏮</button>
+          <button id="mpPlay" class="mp-play" title="Пауза" aria-label="Пауза">⏸</button>
+          <button id="mpNext" title="Следующий трек" aria-label="Следующий трек">⏭</button>
+          <button id="mpShuffle" title="Перемешать" aria-label="Перемешать" aria-pressed="false">⇄</button>
+          <button id="mpAuto" title="Авто-подбор под игру" aria-label="Авто-подбор под игру" aria-pressed="true">A</button>
+        </div>
+        <label class="mp-volume">Громкость <input type="range" id="mpVolume" min="0" max="100" step="1" aria-label="Громкость музыки"></label>
+        <div class="mp-list" id="mpList" role="listbox" aria-label="Список треков"></div>
+      </div>
       <button class="sound-button" id="soundButton" title="Выключить звук" aria-label="Выключить звук">⌁</button>
 
       <div class="overlay" id="startOverlay" aria-label="Главное меню FC 28">
@@ -5491,6 +5569,7 @@
   <script src="js/league-rules.js"></script>
   <script src="js/save-rules.js"></script>
   <script src="js/cup-charts.js"></script>
+  <script src="js/music-tracks.js"></script>
   <script>
     (() => {
       'use strict';
@@ -10420,51 +10499,61 @@
         musicSync();
       }
 
-      // ======================= ЧИП-САУНДТРЕК =======================
-      // Восьмибитная тема собирается прямо в браузере: ни одного файла,
-      // только осцилляторы. Планировщик смотрит на полкадра вперёд,
-      // поэтому ноты ложатся ровно даже при просадке частоты кадров.
+            // ======================= МУЗЫКАЛЬНАЯ СИСТЕМА =======================
+      // Двадцать оригинальных треков из js/music-tracks.js звучат прямо
+      // в браузере: ноты считаются заранее (fc28MusicEvents), а осцилляторы
+      // запускает планировщик с упреждением в300 мс. Две колоды дают
+      // плавный кроссфейд, настройки плеера живут в localStorage.
       let musicOn = true;
-      const MUS = { bus: null, timer: null, next: 0, step: 0, track: 'menu', noise: null, level: 0, broken: false };
-      const MUS_BPM = 146;
-      const MUS_STEP = 60 / MUS_BPM / 2;      // одна восьмая
-      const MUS_LEN = 64;
-      const midi = n => 440 * Math.pow(2, (n - 69) / 12);
-      const _ = null;
-      // Тема в ля миноре, восемь тактов: Am F C G Am F Dm E.
-      // Последний такт уходит в соль-диез — отсюда ощущение, что круг
-      // не замкнулся и сейчас начнётся заново.
-      const MUS_LEAD = [
-        76, _, 72, _, 76, _, 81, _,    79, _, 77, _, 76, _, _, _,
-        72, _, 76, _, 79, _, 76, _,    74, _, 71, _, 74, 76, _, _,
-        81, _, 84, _, 81, 79, 77, _,   76, _, 77, _, 76, _, 72, _,
-        74, _, 77, _, 81, _, 77, _,    76, _, 80, _, 81, _, _, _
-      ];
-      // Бас ходит корень — октава — квинта, по восьмым.
-      const MUS_BASS = [
-        45, 45, 57, 45, 52, 45, 57, 52,  41, 41, 53, 41, 48, 41, 53, 48,
-        48, 48, 60, 48, 55, 48, 60, 55,  43, 43, 55, 43, 50, 43, 55, 50,
-        45, 45, 57, 45, 52, 45, 57, 52,  41, 41, 53, 41, 48, 41, 53, 48,
-        38, 38, 50, 38, 45, 38, 50, 45,  40, 40, 52, 40, 47, 40, 52, 47
-      ];
-      // Подголосок — аккорд на слабую долю, только в клубной версии.
-      const MUS_STAB = [
-        72, 76, 81, 69, 72, 77, 81, 72,  65, 69, 72, 77, 65, 69, 72, 69,
-        67, 72, 76, 79, 67, 72, 76, 72,  62, 67, 71, 74, 62, 67, 71, 67,
-        72, 76, 81, 69, 72, 77, 81, 72,  65, 69, 72, 77, 65, 69, 72, 69,
-        62, 65, 69, 74, 62, 65, 69, 65,  64, 68, 71, 76, 64, 68, 71, 68
-      ];
+      const MUS_KEY = 'fc28-music-v1';
+      const MUS = {
+        bus: null, timer: null, broken: false, noise: null,
+        decks: [], currentDeck: null, cache: new Map(),
+        fade: 1.8, next: 0, level: -1
+      };
+      const player = {
+        playing: true, volume: 1, shuffle: false, auto: true,
+        mood: 'menu', current: 0, pinned: false, resumeStep: 0
+      };
+      // Доли голосов в общем миксе: барабаны держат ритм, мелодия — поверх.
+      const MUS_MIX = {
+        kick: 1, snare: .62, hat: .26, ohat: .2, clap: .44, cow: .34, tom: .5, ride: .26,
+        bass: .8, lead: .42, pad: .5, arp: .4, brass: .5, strings: .44
+      };
+      try {
+        const raw = localStorage.getItem(MUS_KEY);
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (typeof s.volume === 'number') player.volume = Math.min(1, Math.max(0, s.volume));
+          if (typeof s.shuffle === 'boolean') player.shuffle = s.shuffle;
+          if (typeof s.auto === 'boolean') player.auto = s.auto;
+          if (typeof s.current === 'number' && FC28_MUSIC_TRACKS[s.current]) player.current = s.current;
+        }
+      } catch (e) { /* приватный режим */ }
+      function playerSave() {
+        try {
+          localStorage.setItem(MUS_KEY, JSON.stringify({
+            volume: player.volume, shuffle: player.shuffle,
+            auto: player.auto, current: player.current
+          }));
+        } catch (e) { /* приватный режим */ }
+      }
+      const musFreq = m => 440 * Math.pow(2, (m - 69) / 12);
 
       function musicInit() {
         if (!audio || MUS.bus || MUS.broken) return;
         // Урезанный движок звука (или тест без WebAudio) музыку не тянет.
         if (typeof audio.createBuffer !== 'function' || typeof audio.createGain !== 'function' ||
-            typeof audio.createBufferSource !== 'function') { MUS.broken = true; return; }
+            typeof audio.createOscillator !== 'function' || typeof audio.createBiquadFilter !== 'function') {
+          MUS.broken = true; return;
+        }
         try {
           const bus = audio.createGain();
           bus.gain.setValueAtTime(0, audio.currentTime);
-          bus.connect(audio.destination);
-          // Короткий белый шум — перкуссия.
+          // Компрессор держит пик:20 треков с разным темпом не «прыгают».
+          const comp = audio.createDynamicsCompressor ? audio.createDynamicsCompressor() : null;
+          if (comp) { bus.connect(comp); comp.connect(audio.destination); }
+          else bus.connect(audio.destination);
           const len = Math.floor((audio.sampleRate || 44100) * .3);
           const buf = audio.createBuffer(1, len, audio.sampleRate || 44100);
           const data = buf.getChannelData(0);
@@ -10473,93 +10562,420 @@
           MUS.bus = bus;
         } catch (e) { MUS.broken = true; return; }
         MUS.next = audio.currentTime + .08;
-        MUS.step = 0;
-        if (!MUS.timer) MUS.timer = setInterval(musicSchedule, 55);
+        if (!MUS.timer) MUS.timer = setInterval(musicSchedule, 50);
+        if (player.playing) musicPlayIndex(player.current, { fade: .8 });
       }
 
-      function musicVoice(freq, at, dur, type, vol, detune) {
+      // ——— Голоса: только осцилляторы и шум, ни одного аудиофайла ———
+      function musTone(deck, at, freq, dur, o) {
         const osc = audio.createOscillator();
         const g = audio.createGain();
-        osc.type = type;
+        osc.type = o.wave === 'sine808' ? 'sine' : (o.wave || 'sawtooth');
         osc.frequency.setValueAtTime(freq, at);
-        if (detune) osc.detune.setValueAtTime(detune, at);
+        if (o.glide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq * Math.pow(2, -o.glide / 12)), at + .14);
+        if (o.detune) osc.detune.setValueAtTime(o.detune, at);
+        let head = osc;
+        if (o.cut) {
+          const f = audio.createBiquadFilter();
+          f.type = 'lowpass';
+          f.frequency.setValueAtTime(Math.min(o.cut, 16000), at);
+          if (o.env) f.frequency.exponentialRampToValueAtTime(Math.max(140, o.cut * .4), at + Math.max(.08, dur * .7));
+          f.Q.value = o.res || 1;
+          osc.connect(f); head = f;
+        }
+        const atk = o.attack || .006;
         g.gain.setValueAtTime(0, at);
-        g.gain.linearRampToValueAtTime(vol, at + .008);
-        g.gain.exponentialRampToValueAtTime(.0001, at + dur);
-        osc.connect(g).connect(MUS.bus);
-        osc.start(at); osc.stop(at + dur + .02);
+        g.gain.linearRampToValueAtTime(o.vol, at + atk);
+        g.gain.setValueAtTime(o.vol, at + Math.max(atk, dur - .06));
+        g.gain.linearRampToValueAtTime(.0001, at + dur);
+        head.connect(g).connect(deck.gain);
+        osc.start(at); osc.stop(at + dur + .04);
       }
 
-      function musicHit(at, vol, dur) {
+      function musNoise(deck, at, dur, vol, type, freq, q) {
         const src = audio.createBufferSource();
-        const g = audio.createGain();
         src.buffer = MUS.noise;
+        const f = audio.createBiquadFilter();
+        f.type = type;
+        f.frequency.value = freq;
+        if (q) f.Q.value = q;
+        const g = audio.createGain();
         g.gain.setValueAtTime(vol, at);
         g.gain.exponentialRampToValueAtTime(.0001, at + dur);
-        src.connect(g).connect(MUS.bus);
+        src.connect(f).connect(g).connect(deck.gain);
         src.start(at); src.stop(at + dur + .02);
       }
 
-      // Один шаг секвенсора. Версии три: меню — полная тема, эпизод —
-      // только бас и перкуссия (мелодия не спорит с хроникой матча),
-      // клуб — та же гармония, но на бочку в каждую четверть.
-      function musicStep(i, at) {
-        const track = MUS.track;
-        const full = track !== 'game';
-        const club = track === 'club';
-        const lead = MUS_LEAD[i];
-        if (full && lead) {
-          musicVoice(midi(lead), at, club ? .11 : .17, club ? 'sawtooth' : 'square', club ? .022 : .030);
-          musicVoice(midi(lead + 12), at, .12, 'square', club ? .008 : .011, 6);
-        }
-        const bass = MUS_BASS[i];
-        if (bass) musicVoice(midi(bass), at, club ? .1 : .14, 'triangle', full ? .042 : .030);
-        if (club) {
-          // Бочка на каждую четверть, открытая «тарелка» между ними.
-          if (i % 2 === 0) musicHit(at, .042, .07);
-          else musicHit(at, .016, .05);
-          const stab = MUS_STAB[i];
-          if (stab && i % 4 === 2) musicVoice(midi(stab), at, .09, 'square', .012, -4);
-          return;
-        }
-        if (i % 2 === 1) musicHit(at, full ? .012 : .008, .035);
-        if (i % 8 === 4) musicHit(at, full ? .030 : .020, .085);
+      function musKick(deck, at, vel) {
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(158, at);
+        o.frequency.exponentialRampToValueAtTime(43, at + .09);
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(.95 * vel, at + .004);
+        g.gain.exponentialRampToValueAtTime(.0001, at + .3);
+        o.connect(g).connect(deck.gain);
+        o.start(at); o.stop(at + .32);
+        musNoise(deck, at, .02, .1 * vel, 'highpass', 1800);
       }
 
-      function musicSchedule() {
-        if (!audio || !MUS.bus) return;
-        try {
+      function musSnare(deck, at, vel) {
+        musNoise(deck, at, .15, .42 * vel, 'highpass', 1500);
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(192, at);
+        g.gain.setValueAtTime(.3 * vel, at);
+        g.gain.exponentialRampToValueAtTime(.0001, at + .1);
+        o.connect(g).connect(deck.gain);
+        o.start(at); o.stop(at + .12);
+      }
+
+      function musHat(deck, at, vel, open) {
+        musNoise(deck, at, open ? .16 : .045, (open ? .2 : .17) * vel, 'highpass', 6800);
+      }
+
+      function musClap(deck, at, vel) {
+        musNoise(deck, at, .03, .3 * vel, 'bandpass', 1700, .7);
+        musNoise(deck, at + .014, .03, .3 * vel, 'bandpass', 1700, .7);
+        musNoise(deck, at + .03, .13, .34 * vel, 'bandpass', 1700, .7);
+      }
+
+      function musCow(deck, at, vel) {
+        for (const freq of [1064, 846]) {
+          const o = audio.createOscillator();
+          const g = audio.createGain();
+          o.type = 'square';
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(.16 * vel, at);
+          g.gain.exponentialRampToValueAtTime(.0001, at + .09);
+          o.connect(g).connect(deck.gain);
+          o.start(at); o.stop(at + .1);
+        }
+      }
+
+      function musTom(deck, at, vel) {
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(175, at);
+        o.frequency.exponentialRampToValueAtTime(88, at + .15);
+        g.gain.setValueAtTime(.5 * vel, at);
+        g.gain.exponentialRampToValueAtTime(.0001, at + .22);
+        o.connect(g).connect(deck.gain);
+        o.start(at); o.stop(at + .24);
+      }
+
+      function musRide(deck, at, vel) {
+        musNoise(deck, at, .38, .1 * vel, 'highpass', 5400);
+      }
+
+      // Аккорд пэда; при track.pump — «боковая цепь»: на каждой бочке
+      // гейт пригибается и возвращается, как на танцевальных треках.
+      function musChord(deck, at, midis, dur, o, pumpDeck, evStart, evDur, cyc) {
+        const filt = audio.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.value = Math.min(o.cut || 4000, 16000);
+        filt.Q.value = .8;
+        const env = audio.createGain();
+        const atk = o.attack || .05;
+        env.gain.setValueAtTime(0, at);
+        env.gain.linearRampToValueAtTime(o.vol, at + atk);
+        env.gain.setValueAtTime(o.vol, at + Math.max(atk, dur - .09));
+        env.gain.linearRampToValueAtTime(.0001, at + dur);
+        filt.connect(env);
+        let tail = env;
+        if (pumpDeck && pumpDeck.kickSteps && pumpDeck.kickSteps.length) {
+          const pump = audio.createGain();
+          pump.gain.setValueAtTime(1, at);
+          const evEnd = evStart + evDur;
+          for (const ks of pumpDeck.kickSteps) {
+            if (ks <= evStart || ks >= evEnd) continue;
+            const kt = pumpDeck.startAt + (cyc * pumpDeck.steps + ks) * pumpDeck.stepDur;
+            if (kt < at + .01 || kt > at + dur) continue;
+            pump.gain.setValueAtTime(.4, kt);
+            pump.gain.linearRampToValueAtTime(1, kt + .18);
+          }
+          env.connect(pump);
+          tail = pump;
+        }
+        tail.connect(deck.gain);
+        for (const m of midis) {
+          const osc = audio.createOscillator();
+          osc.type = o.wave || 'sawtooth';
+          osc.frequency.setValueAtTime(musFreq(m), at);
+          if (o.detune) osc.detune.value = o.detune;
+          osc.connect(filt);
+          osc.start(at); osc.stop(at + dur + .04);
+        }
+      }
+
+      function musVoice(deck, ev, at, cyc) {
+        const t = deck.track;
+        const d = deck.stepDur;
+        const base = ev.vel != null ? ev.vel : .8;
+        const v = ev.v;
+        const vol = base * (MUS_MIX[v] != null ? MUS_MIX[v] : .5);
+        switch (v) {
+          case 'kick': musKick(deck, at, base); break;
+          case 'snare': musSnare(deck, at, base); break;
+          case 'hat': musHat(deck, at, base, false); break;
+          case 'ohat': musHat(deck, at, base, true); break;
+          case 'clap': musClap(deck, at, base); break;
+          case 'cow': musCow(deck, at, base); break;
+          case 'tom': musTom(deck, at, base); break;
+          case 'ride': musRide(deck, at, base); break;
+          case 'bass': {
+            const p = t.bass || {};
+            musTone(deck, at, musFreq(ev.midi), ev.dur * d, {
+              wave: p.wave, vol, cut: p.cut, res: p.res, glide: p.glide, env: true
+            });
+            break;
+          }
+          case 'lead': {
+            const p = t.lead || {};
+            musTone(deck, at, musFreq(ev.midi), ev.dur * d, {
+              wave: p.wave, vol, cut: p.cut, detune: p.det, env: true
+            });
+            break;
+          }
+          case 'arp': {
+            const p = t.arp || {};
+            musTone(deck, at, musFreq(ev.midi), Math.max(.06, ev.dur * d * .92), {
+              wave: p.wave, vol, cut: (p.cut || 3200), attack: .004, env: true
+            });
+            break;
+          }
+          case 'brass': {
+            const p = t.brass || {};
+            musTone(deck, at, musFreq(ev.midi), ev.dur * d, {
+              wave: 'sawtooth', vol, cut: p.cut || 2400, attack: .03, env: true, detune: p.det || 5
+            });
+            break;
+          }
+          case 'strings': {
+            const p = t.strings || {};
+            musTone(deck, at, musFreq(ev.midi), ev.dur * d, {
+              wave: 'sawtooth', vol: vol * .7, cut: p.cut || 2000, attack: .12, detune: p.det || 7
+            });
+            break;
+          }
+          case 'pad': {
+            const p = t.pad || {};
+            musChord(deck, at, ev.midis, ev.dur * d, {
+              wave: p.wave, vol, cut: p.cut || 1800, attack: p.attack || .05, detune: p.det || 6
+            }, t.pump ? deck : null, ev.s, ev.dur, cyc);
+            break;
+          }
+        }
+      }
+
+      // ——— Колоды и кроссфейд ———
+      function musKickSteps(track) {
+        if (!track.drums || !track.drums.kick) return [];
+        const pat = fc28MusicExpand(track.drums.kick, track.bars);
+        const out = [];
+        for (let s = 0; s < pat.length; s++) if (pat[s] === 'x' || pat[s] === 'X') out.push(s);
+        return out;
+      }
+
+      function musDeckStop(deck, fade) {
+        if (!deck || deck.dying) return;
         const now = audio.currentTime;
-        if (MUS.next < now) MUS.next = now + .03;   // вкладка была в фоне
-        while (MUS.next < now + .25) {
-          if (MUS.level > .001) musicStep(MUS.step % MUS_LEN, MUS.next);
-          MUS.next += MUS_STEP;
-          MUS.step++;
-        }
-        } catch (e) { MUS.broken = true; clearInterval(MUS.timer); MUS.timer = null; MUS.bus = null; }
+        const g = deck.gain.gain;
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(g.value, now);
+        g.linearRampToValueAtTime(0, now + fade);
+        deck.dying = now + fade + .15;
       }
 
-      // Громкость ведёт сам движок: меню звучит в полный голос,
-      // эпизод — вполовину тише, пауза и выключенный звук — тишина.
+      function musDeckStart(idx, at, resumeStep, fade) {
+        const track = FC28_MUSIC_TRACKS[idx];
+        let cached = MUS.cache.get(track.id);
+        if (!cached) { cached = fc28MusicEvents(track); MUS.cache.set(track.id, cached); }
+        const stepDur = 60 / track.bpm / 4;
+        const step = resumeStep || 0;
+        const deck = {
+          track, idx, events: cached.events, steps: cached.steps, stepDur,
+          startAt: at - step * stepDur, cycleDur: cached.steps * stepDur,
+          cursor: 0, playedCycles: Math.floor(step / cached.steps),
+          dying: 0, kickSteps: musKickSteps(track),
+          gain: audio.createGain()
+        };
+        while (deck.cursor < deck.events.length && deck.events[deck.cursor].s < step) deck.cursor++;
+        // Новая колода набирает громкость ровно столько же, сколько старая
+        // теряет: наложение даёт ровный кроссфейд без обрыва.
+        const rise = fade != null && fade > .05 ? fade : .05;
+        deck.gain.gain.setValueAtTime(0, at);
+        deck.gain.gain.linearRampToValueAtTime(1, at + rise);
+        deck.gain.connect(MUS.bus);
+        MUS.decks = MUS.decks.filter(d => d && !d.dying);
+        if (MUS.decks.length >= 2) MUS.decks.shift();
+        MUS.decks.push(deck);
+        return deck;
+      }
+
+      // Выбор следующего трека: пул — песни текущей атмосферы (или все,
+      // если выключен авто-подбор), при shuffle — случайный кроме текущего.
+      function musicPool() {
+        const out = [];
+        if (typeof FC28_MUSIC_TRACKS === 'undefined' || !FC28_MUSIC_TRACKS.length) return out;
+        FC28_MUSIC_TRACKS.forEach((t, i) => {
+          if (player.auto && t.moods.indexOf(player.mood) !== -1) out.push(i);
+        });
+        if (!out.length) FC28_MUSIC_TRACKS.forEach((_, i) => out.push(i));
+        return out;
+      }
+
+      function musicPickFrom(pool, backwards) {
+        if (!pool.length) return player.current;
+        if (player.shuffle && pool.length > 1) {
+          let r = player.current;
+          while (r === player.current) r = pool[Math.floor(Math.random() * pool.length)];
+          return r;
+        }
+        const pos = pool.indexOf(player.current);
+        if (pos === -1) return pool[0];
+        const step = backwards ? -1 : 1;
+        return pool[(pos + step + pool.length) % pool.length];
+      }
+
+      function musicPlayIndex(idx, opts) {
+        if (typeof FC28_MUSIC_TRACKS === 'undefined' || !FC28_MUSIC_TRACKS.length) return;
+        if (!FC28_MUSIC_TRACKS[idx]) idx = 0;
+        if (idx !== player.current) player.resumeStep = 0;
+        player.current = idx;
+        if (!audio || !MUS.bus || MUS.broken || !player.playing) { playerSave(); return; }
+        const fade = opts && opts.fade != null ? opts.fade : MUS.fade;
+        const now = audio.currentTime;
+        for (const d of MUS.decks) musDeckStop(d, fade);
+        MUS.currentDeck = musDeckStart(idx, now + .06, player.resumeStep, fade);
+        playerSave();
+      }
+
+      // Трек кончился: при ручном выборе — плейлист целиком, при авто — пул атмосферы.
+      function musicAdvance() {
+        if (typeof FC28_MUSIC_TRACKS === 'undefined' || !FC28_MUSIC_TRACKS.length) return;
+        const pool = player.pinned ? FC28_MUSIC_TRACKS.map((_, i) => i) : musicPool();
+        musicPlayIndex(musicPickFrom(pool), { fade: MUS.fade });
+      }
+
+      // ——— Планировщик: смотрим на полсекунды вперёд ———
+      function musicSchedule() {
+        if (!audio || !MUS.bus || MUS.broken) return;
+        try {
+          const now = audio.currentTime;
+          if (MUS.next < now) MUS.next = now + .03;
+          const horizon = now + .3;
+          let advance = false;
+          for (const deck of MUS.decks.slice()) {
+            if (!deck) continue;
+            if (deck.dying && now > deck.dying) {
+              try { deck.gain.disconnect(); } catch (e) {}
+              const i = MUS.decks.indexOf(deck);
+              if (i > -1) MUS.decks.splice(i, 1);
+              if (MUS.currentDeck === deck) MUS.currentDeck = null;
+              continue;
+            }
+            const evs = deck.events;
+            const n = evs.length;
+            while (true) {
+              const ei = deck.cursor % n;
+              const cyc = Math.floor(deck.cursor / n);
+              const at = deck.startAt + (cyc * deck.steps + evs[ei].s) * deck.stepDur;
+              if (at >= horizon) break;
+              if (at >= now - .03 && (!deck.dying || at < deck.dying)) musVoice(deck, evs[ei], at, cyc);
+              deck.cursor++;
+            }
+            if (!deck.dying && deck === MUS.currentDeck && player.playing && musicOn) {
+              const cyc = Math.floor((now - deck.startAt) / deck.cycleDur);
+              if (cyc > deck.playedCycles) { deck.playedCycles = cyc; advance = true; }
+            }
+          }
+          if (advance) musicAdvance();
+        } catch (e) {
+          MUS.broken = true;
+          clearInterval(MUS.timer);
+          MUS.timer = null;
+          MUS.bus = null;
+          MUS.decks = [];
+        }
+      }
+
+      // ——— Настройки, атмосфера, громкость ———
       function musicSync(force) {
-        if (!audio || !MUS.bus) return;
         const quiet = mode === 'playing' || mode === 'ending' || mode === 'shoot';
         const inClub = mode === 'club';
-        // Заказанный у диджея трек остаётся в ротации и вне бара.
         const dj = !!(profile.club && profile.club.dj);
         const want = (!soundOn || !musicOn) ? 0 : mode === 'paused' ? .012 : quiet ? .028 : inClub ? .075 : .085;
-        const track = quiet ? 'game' : (inClub || dj) ? 'club' : 'menu';
-        if (!force && Math.abs(want - MUS.level) < .0005 && track === MUS.track) return;
-        MUS.level = want;
-        MUS.track = track;
-        MUS.bus.gain.cancelScheduledValues(audio.currentTime);
-        MUS.bus.gain.setTargetAtTime(want, audio.currentTime, .25);
+        const mood = quiet ? 'match' : (inClub || dj) ? 'club'
+          : (mode === 'gym' || mode === 'training' || mode === 'casino') ? 'club' : 'menu';
+        player.mood = mood;
+        const target = want * player.volume;
+        if (!force && Math.abs(target - MUS.level) < .0005) { musicMoodSync(); return; }
+        MUS.level = target;
+        if (audio && MUS.bus) {
+          MUS.bus.gain.cancelScheduledValues(audio.currentTime);
+          MUS.bus.gain.setTargetAtTime(target, audio.currentTime, .25);
+        }
+        musicMoodSync();
+      }
+
+      // Текущий трек не подходит атмосфере — мягко переходим на пул.
+      function musicMoodSync() {
+        if (!player.playing || player.pinned || !player.auto) return;
+        const pool = musicPool();
+        if (pool.indexOf(player.current) !== -1) return;
+        musicPlayIndex(musicPickFrom(pool), { fade: MUS.fade });
+      }
+
+      // Воспроизведение/пауза: позиция запоминается, старт — с паузы.
+      function musicPause() {
+        if (!player.playing) return;
+        if (audio && MUS.currentDeck && !MUS.currentDeck.dying) {
+          const deck = MUS.currentDeck;
+          const elapsed = Math.max(0, audio.currentTime - deck.startAt);
+          player.resumeStep = Math.floor(elapsed / deck.stepDur) % deck.steps;
+        }
+        player.playing = false;
+        if (audio && MUS.bus) {
+          const now = audio.currentTime;
+          for (const d of MUS.decks) musDeckStop(d, .35);
+        }
+        playerSave();
+      }
+
+      function musicPlay() {
+        if (player.playing) return;
+        player.playing = true;
+        initAudio(); // сам запускает трек, если движок уже собран
+        if (!MUS.currentDeck || MUS.currentDeck.dying) musicPlayIndex(player.current, { fade: .7 });
+        musicSync(true);
+        playerSave();
+      }
+
+      // Кнопки плеера: ручной выбор закрепляет трек (пин), «Авто» снимает.
+      function musicUserNext(backwards) {
+        player.pinned = true;
+        const pool = musicPool();
+        const idx = musicPickFrom(pool, backwards);
+        player.resumeStep = 0;
+        musicPlayIndex(idx, { fade: .8 });
+        playerSave();
+      }
+
+      function musicUserPick(idx) {
+        player.pinned = true;
+        player.resumeStep = 0;
+        musicPlayIndex(idx, { fade: MUS.fade });
+        playerSave();
       }
 
       function musicToggle() {
         musicOn = !musicOn;
         initAudio();
-        musicSync();
+        musicSync(true);
         if (musicOn) tone(660, .06, 'square', .02);
         return musicOn;
       }
@@ -19226,6 +19642,82 @@ function updateHUD() {
       $('soundButton').addEventListener('click', soundToggle);
       $('casinoSoundButton').addEventListener('click', soundToggle);
       soundButtonSync();
+
+      // ——— Музыкальный плеер: список20 треков, транспорт, громкость ———
+      function playerSync() {
+        const tracks = FC28_MUSIC_TRACKS;
+        const t = tracks[player.current] || tracks[0];
+        $('mpNum').textContent = (player.current + 1) + '/' + tracks.length;
+        $('mpTitle').textContent = t.name;
+        $('mpStyle').textContent = t.style + ' · ' + t.bpm + ' BPM';
+        $('mpPlay').textContent = player.playing ? '⏸' : '▶';
+        $('mpPlay').title = player.playing ? 'Пауза' : 'Играть';
+        $('mpShuffle').classList.toggle('on', player.shuffle);
+        $('mpShuffle').setAttribute('aria-pressed', String(player.shuffle));
+        $('mpAuto').classList.toggle('on', player.auto);
+        $('mpAuto').setAttribute('aria-pressed', String(player.auto));
+        $('mpAuto').title = player.auto ? 'Авто-подбор под игру: вкл (M)' : 'Авто-подбор под игру: выкл';
+        const vol = $('mpVolume');
+        if (document.activeElement !== vol) vol.value = String(Math.round(player.volume * 100));
+        const list = $('mpList');
+        if (list.childElementCount !== tracks.length) {
+          list.innerHTML = '';
+          tracks.forEach((tr, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.track = String(i);
+            b.innerHTML = '<span class="mp-idx"></span><span class="mp-name"></span><span class="mp-style"></span>';
+            b.children[0].textContent = String(i + 1);
+            b.children[1].textContent = tr.name;
+            b.children[2].textContent = tr.style;
+            list.appendChild(b);
+          });
+        }
+        for (const b of list.children) {
+          b.classList.toggle('current', Number(b.dataset.track) === player.current);
+        }
+      }
+      function playerToggle(force) {
+        const panel = $('musicPlayer');
+        const show = force != null ? force : panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !show);
+        if (show) { initAudio(); playerSync(); }
+      }
+      $('playerButton').addEventListener('click', () => playerToggle());
+      $('mpPlay').addEventListener('click', () => { if (player.playing) musicPause(); else musicPlay(); playerSync(); });
+      $('mpPrev').addEventListener('click', () => { musicUserNext(true); playerSync(); });
+      $('mpNext').addEventListener('click', () => { musicUserNext(false); playerSync(); });
+      $('mpShuffle').addEventListener('click', () => { player.shuffle = !player.shuffle; playerSave(); playerSync(); });
+      $('mpAuto').addEventListener('click', () => {
+        player.auto = !player.auto;
+        if (player.auto) player.pinned = false;
+        playerSave();
+        musicSync(true);
+        playerSync();
+      });
+      $('mpVolume').addEventListener('input', () => {
+        player.volume = Math.min(1, Math.max(0, Number($('mpVolume').value) / 100));
+        playerSave();
+        musicSync(true);
+      });
+      $('mpList').addEventListener('click', event => {
+        const b = event.target.closest ? event.target.closest('button[data-track]') : null;
+        if (!b) return;
+        musicUserPick(Number(b.dataset.track));
+        playerSync();
+      });
+      // Клик мимо плеера закрывает его.
+      document.addEventListener('click', event => {
+        const panel = $('musicPlayer');
+        if (!panel || panel.classList.contains('hidden')) return;
+        if (event.target.closest && (event.target.closest('#musicPlayer') || event.target.closest('#playerButton'))) return;
+        panel.classList.add('hidden');
+      });
+      // Пока плеер открыт, список подтягивает смену трека и паузу.
+      setInterval(() => {
+        const panel = $('musicPlayer');
+        if (panel && !panel.classList.contains('hidden')) playerSync();
+      }, 500);
 
       reset();
       if (psNews.pending.length) newspaperPresentPending('menu');

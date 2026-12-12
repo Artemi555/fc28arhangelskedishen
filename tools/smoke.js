@@ -281,6 +281,73 @@ async function main() {
       '; сезон: ' + seasonFiles.join(' + ');
   });
 
+  check('T9 · музыка: 20 треков, плеер, громкость, атмосферы, переключение', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const r = { moods: {} };
+      r.count = FC28_MUSIC_TRACKS.length;
+      for (const t of FC28_MUSIC_TRACKS) for (const m of t.moods) r.moods[m] = (r.moods[m] || 0) + 1;
+      // ручной выбор и стрелки
+      musicUserPick(5);
+      r.pick = player.current; r.pinned = player.pinned;
+      musicUserNext(false);
+      r.next = player.current;
+      musicUserNext(true);
+      r.back = player.current;
+      // громкость запоминается
+      player.volume = .55;
+      playerSave();
+      r.savedVol = JSON.parse(localStorage.getItem('fc28-music-v1')).volume;
+      // пауза / пуск
+      musicPause(); r.paused = player.playing === false;
+      musicPlay(); r.played = player.playing === true;
+      // авто-подбор: атмосфера меняет пул треков
+      player.pinned = false; player.auto = true;
+      mode = 'playing'; musicSync(true);
+      r.matchMood = player.mood;
+      r.matchOk = FC28_MUSIC_TRACKS[player.current].moods.indexOf('match') > -1;
+      mode = 'club'; musicSync(true);
+      r.clubOk = FC28_MUSIC_TRACKS[player.current].moods.indexOf('club') > -1;
+      mode = 'menu'; musicSync(true);
+      r.menuOk = FC28_MUSIC_TRACKS[player.current].moods.indexOf('menu') > -1;
+      // выключение и обратно
+      r.mutedOff = musicToggle() === false;
+      r.mutedOn = musicToggle() === true;
+      // интерфейс плеера
+      document.getElementById('playerButton').click();
+      r.panelOpen = !document.getElementById('musicPlayer').classList.contains('hidden');
+      r.title = document.getElementById('mpTitle').textContent;
+      r.listCount = document.getElementById('mpList').childElementCount;
+      const before = player.current;
+      document.getElementById('mpNext').click();
+      r.uiNext = player.current !== before;
+      document.getElementById('mpPlay').click();
+      r.uiPause = player.playing === false;
+      document.getElementById('mpPlay').click();
+      r.uiPlay = player.playing === true;
+      // порядок: громкость и настройки переживут перезагрузку
+      r.finalVol = JSON.parse(localStorage.getItem('fc28-music-v1')).volume;
+      mode = 'menu'; musicSync(true);
+      player.volume = 1; playerSave();
+      document.getElementById('musicPlayer').classList.add('hidden');
+      return JSON.stringify(r);
+    })()`));
+    assert(out.count === 20, 'треков: ' + out.count);
+    assert(out.moods.menu >= 4 && out.moods.match >= 4 && out.moods.club >= 4,
+      'пулы атмосфер: ' + JSON.stringify(out.moods));
+    assert(out.pick === 5 && out.pinned === true, 'выбор трека: ' + JSON.stringify(out));
+    assert(out.next !== out.pick && out.back !== out.next,
+      'next/prev не двигают: ' + [out.pick, out.next, out.back].join(' > '));
+    assert(out.savedVol === .55, 'громкость не сохранилась: ' + out.savedVol);
+    assert(out.paused && out.played, 'пауза/пуск: ' + JSON.stringify(out));
+    assert(out.matchMood === 'match' && out.matchOk, 'матч-пул: ' + JSON.stringify(out));
+    assert(out.clubOk && out.menuOk, 'пулы club/menu: ' + JSON.stringify(out));
+    assert(out.mutedOff && out.mutedOn, 'M-переключение: ' + JSON.stringify(out));
+    assert(out.panelOpen && out.listCount === 20 && !!out.title, 'панель: ' + JSON.stringify(out));
+    assert(out.uiNext && out.uiPause && out.uiPlay, 'кнопки плеера: ' + JSON.stringify(out));
+    return '20 треков · пулы menu ' + out.moods.menu + ' / match ' + out.moods.match +
+      ' / club ' + out.moods.club + ' · vol ' + out.finalVol;
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
