@@ -396,7 +396,6 @@
       border-color: var(--acid);
       background: var(--acid);
     }
-    #playerButton.music-button { right: 174px; }
     .music-player {
       position: absolute;
       top: 70px;
@@ -1531,7 +1530,6 @@
       .sound-button { right: 9px; }
       .music-button { right: 48px; }
       .pause-button { right: 87px; }
-      #playerButton.music-button { right: 126px; }
       .music-player { top: 50px; right: 9px; width: min(274px, calc(100% - 18px)); }
       .bottom-hud { left: 10px; right: 10px; bottom: 10px; gap: 10px; }
       .condition { width: 150px; padding: 8px 10px; }
@@ -5176,7 +5174,7 @@
             <div class="casino-scene-brand"><span>СЕВЕРНЫЙ ПОРТ · 18+</span><b>КАМЕННЫЙ КОШЕЛЁК</b><small>КАЗИНО · ОТКРЫТО ДО РАССВЕТА</small></div>
             <div class="casino-hud-right">
               <div class="casino-bank"><span>ОБЩАЯ КАССА</span><b id="casinoMoney">0 ₽</b></div>
-              <button type="button" class="casino-sound-toggle" id="casinoSoundButton" title="Выключить звук" aria-label="Выключить звук">⌁</button>
+              <button type="button" class="casino-sound-toggle" id="casinoSoundButton" title="Выключить звук" aria-label="Выключить звук">🔊</button>
               <button type="button" class="casino-exit" id="casinoQuit" aria-label="Вернуться на карту города">← ГОРОД</button>
             </div>
           </header>
@@ -5624,9 +5622,8 @@
     </section>
 
     <div id="musicRoot" aria-label="Музыка и звук">
-      <button class="sound-button" id="soundButton" title="Выключить звук" aria-label="Выключить звук">⌁</button>
-      <button class="music-button" id="musicButton" title="Выключить музыку (M)" aria-label="Выключить музыку">♪</button>
-      <button class="music-button" id="playerButton" title="Музыкальный плеер" aria-label="Музыкальный плеер">♫</button>
+      <button class="sound-button" id="soundButton" title="Выключить звук" aria-label="Выключить звук">🔊</button>
+      <button class="music-button" id="playerButton" title="Музыкальный плеер (M — пауза/пуск)" aria-label="Музыкальный плеер">🎵</button>
       <div class="music-player hidden" id="musicPlayer" role="dialog" aria-label="Музыкальный плеер">
         <div class="mp-head">
           <span class="mp-num" id="mpNum">1/20</span>
@@ -11224,7 +11221,6 @@
       // в браузере: ноты считаются заранее (fc28MusicEvents), а осцилляторы
       // запускает планировщик с упреждением в300 мс. Две колоды дают
       // плавный кроссфейд, настройки плеера живут в localStorage.
-      let musicOn = true;
       const MUS_KEY = 'fc28-music-v1';
       const MUS = {
         bus: null, timer: null, broken: false, noise: null,
@@ -11248,9 +11244,9 @@
           if (typeof s.shuffle === 'boolean') player.shuffle = s.shuffle;
           if (typeof s.auto === 'boolean') player.auto = s.auto;
           if (typeof s.current === 'number' && FC28_MUSIC_TRACKS[s.current]) player.current = s.current;
-          // Вкл/выкл звука и музыки переживают перезагрузку страницы.
+          // Вкл/выкл звука и пауза музыки переживают перезагрузку страницы.
           if (typeof s.soundOn === 'boolean') soundOn = s.soundOn;
-          if (typeof s.musicOn === 'boolean') musicOn = s.musicOn;
+          if (typeof s.playing === 'boolean') player.playing = s.playing;
         }
       } catch (e) { /* приватный режим */ }
       function playerSave() {
@@ -11258,7 +11254,7 @@
           localStorage.setItem(MUS_KEY, JSON.stringify({
             volume: player.volume, shuffle: player.shuffle,
             auto: player.auto, current: player.current,
-            soundOn: soundOn, musicOn: musicOn
+            soundOn: soundOn, playing: player.playing
           }));
         } catch (e) { /* приватный режим */ }
       }
@@ -11615,7 +11611,7 @@
               if (at >= now - .03 && (!deck.dying || at < deck.dying)) musVoice(deck, evs[ei], at, cyc);
               deck.cursor++;
             }
-            if (!deck.dying && deck === MUS.currentDeck && player.playing && musicOn) {
+            if (!deck.dying && deck === MUS.currentDeck && player.playing) {
               const cyc = Math.floor((now - deck.startAt) / deck.cycleDur);
               if (cyc > deck.playedCycles) { deck.playedCycles = cyc; advance = true; }
             }
@@ -11635,7 +11631,7 @@
         const quiet = mode === 'playing' || mode === 'ending' || mode === 'shoot';
         const inClub = mode === 'club';
         const dj = !!(profile.club && profile.club.dj);
-        const want = (!soundOn || !musicOn) ? 0 : mode === 'paused' ? .012 : quiet ? .028 : inClub ? .075 : .085;
+        const want = !soundOn ? 0 : mode === 'paused' ? .012 : quiet ? .028 : inClub ? .075 : .085;
         const mood = quiet ? 'match' : (inClub || dj) ? 'club'
           : (mode === 'gym' || mode === 'training' || mode === 'casino') ? 'club' : 'menu';
         player.mood = mood;
@@ -11682,12 +11678,21 @@
         playerSave();
       }
 
+      // Ручной выбор трека — явное «хочу его слышать»: будим звук, музыку
+      // и воспроизведение, иначе клик по треку молчит (пауза/выключено).
+      function musicUserWake() {
+        if (!soundOn) { soundOn = true; soundButtonSync(); }
+        if (!player.playing) player.playing = true;
+        initAudio();
+      }
+
       // Кнопки плеера: ручной выбор закрепляет трек (пин), «Авто» снимает.
       function musicUserNext(backwards) {
         player.pinned = true;
         const pool = musicPool();
         const idx = musicPickFrom(pool, backwards);
         player.resumeStep = 0;
+        musicUserWake();
         musicPlayIndex(idx, { fade: .8 });
         playerSave();
       }
@@ -11695,17 +11700,17 @@
       function musicUserPick(idx) {
         player.pinned = true;
         player.resumeStep = 0;
+        musicUserWake();
         musicPlayIndex(idx, { fade: MUS.fade });
         playerSave();
       }
 
+      // M: пауза/пуск музыки — музыка «играет или стоит», без третьего флага.
       function musicToggle() {
-        musicOn = !musicOn;
-        initAudio();
-        musicSync(true);
-        playerSave();
-        if (musicOn) tone(660, .06, 'square', .02);
-        return musicOn;
+        if (player.playing) musicPause();
+        else musicPlay();
+        if (player.playing) tone(660, .06, 'square', .02);
+        return player.playing;
       }
 
       function tone(freq, duration, type = 'sine', volume = .035, delay = 0) {
@@ -16489,7 +16494,7 @@ function updateHUD() {
         if (!e.repeat && e.code === 'Escape' && mode === 'cityMap') cityMapClose();
         if (!e.repeat && e.code === 'Escape' && mode === 'casino') casinoEscape();
         if (!e.repeat && e.code === 'Escape' && mode === 'gym') gymClose();
-        if (!e.repeat && e.code === 'KeyM') { musicToggle(); musicButtonSync(); }
+        if (!e.repeat && e.code === 'KeyM') musicToggle();
       });
       window.addEventListener('keyup', e => { keys[e.code] = false; });
       window.addEventListener('blur', () => {
@@ -20455,21 +20460,11 @@ function updateHUD() {
       $('pauseButton').addEventListener('click', () => { if (mode === 'playing' || mode === 'paused') togglePause(); });
       $('resumeButton').addEventListener('click', () => togglePause(false));
       $('pauseQuit').addEventListener('click', pauseQuit);
-      function musicButtonSync() {
-        const b = $('musicButton');
-        if (!b) return;
-        // Общий выключатель (⌁) тоже гасит музыку — значок не должен врать.
-        const on = musicOn && soundOn;
-        b.classList.toggle('off', !on);
-        b.title = !soundOn ? 'Звук выключен — включите кнопкой ⌁'
-          : musicOn ? 'Выключить музыку (M)' : 'Включить музыку (M)';
-        b.setAttribute('aria-label', b.title);
-      }
       function soundButtonSync() {
         const title = soundOn ? 'Выключить звук' : 'Включить звук';
         [$('soundButton'), $('casinoSoundButton')].filter(Boolean).forEach(button => {
           button.classList.toggle('off', !soundOn);
-          button.textContent = soundOn ? '⌁' : '×';
+          button.textContent = soundOn ? '🔊' : '🔇';
           button.title = title;
           button.setAttribute('aria-label', title);
           button.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
@@ -20480,18 +20475,15 @@ function updateHUD() {
         initAudio();
         musicSync();
         soundButtonSync();
-        musicButtonSync(); // общий выключатель гасит и значок музыки
         playerSave();
         if (soundOn) tone(520, .07, 'sine', .025);
       }
-      $('musicButton').addEventListener('click', () => { musicToggle(); musicButtonSync(); });
       // Звук просыпается от первого касания страницы — так требует браузер.
       document.addEventListener('pointerdown', initAudio, { once: true });
       document.addEventListener('keydown', initAudio, { once: true });
       $('soundButton').addEventListener('click', soundToggle);
       $('casinoSoundButton').addEventListener('click', soundToggle);
       soundButtonSync();
-      musicButtonSync(); // применить сохранённые вкл/выкл при старте
 
       // ——— Музыкальный плеер: список20 треков, транспорт, громкость ———
       function playerSync() {
@@ -20501,12 +20493,12 @@ function updateHUD() {
         $('mpTitle').textContent = t.name;
         $('mpStyle').textContent = t.style + ' · ' + t.bpm + ' BPM';
         $('mpPlay').textContent = player.playing ? '⏸' : '▶';
-        $('mpPlay').title = player.playing ? 'Пауза' : 'Играть';
+        $('mpPlay').title = player.playing ? 'Пауза (M)' : 'Играть (M)';
         $('mpShuffle').classList.toggle('on', player.shuffle);
         $('mpShuffle').setAttribute('aria-pressed', String(player.shuffle));
         $('mpAuto').classList.toggle('on', player.auto);
         $('mpAuto').setAttribute('aria-pressed', String(player.auto));
-        $('mpAuto').title = player.auto ? 'Авто-подбор под игру: вкл (M)' : 'Авто-подбор под игру: выкл';
+        $('mpAuto').title = player.auto ? 'Авто-подбор под игру: вкл' : 'Авто-подбор под игру: выкл';
         const vol = $('mpVolume');
         if (document.activeElement !== vol) vol.value = String(Math.round(player.volume * 100));
         const list = $('mpList');

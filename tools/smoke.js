@@ -689,9 +689,9 @@ async function main() {
       const root = document.getElementById('musicRoot');
       const frame = document.querySelector('.game-frame');
       res.root = !!root;
-      res.inRoot = ['musicButton', 'playerButton', 'musicPlayer']
+      res.inRoot = ['soundButton', 'playerButton', 'musicPlayer']
         .filter(id => root && root.contains(document.getElementById(id))).length;
-      res.inFrame = ['musicButton', 'playerButton', 'musicPlayer']
+      res.inFrame = ['soundButton', 'playerButton', 'musicPlayer']
         .filter(id => frame && frame.contains(document.getElementById(id))).length;
       const panel = document.getElementById('musicPlayer');
       if (!panel.classList.contains('hidden')) document.getElementById('playerButton').click();
@@ -794,33 +794,112 @@ async function main() {
       const frame = document.querySelector('.game-frame');
       res.soundInRoot = root.contains(document.getElementById('soundButton'));
       res.soundInFrame = frame.contains(document.getElementById('soundButton'));
-      res.musicInRoot = root.contains(document.getElementById('musicButton'));
-      // Вкл/выкл переживает перезагрузку: пишем в localStorage
-      const wasSound = soundOn, wasMusic = musicOn;
+      res.playerInRoot = root.contains(document.getElementById('playerButton'));
+      res.twoButtons = Array.from(root.children).filter(el => el.tagName === 'BUTTON').length === 2;
+      // Вкл/выкл и пауза переживают перезагрузку: пишем в localStorage
+      const wasSound = soundOn, wasPlaying = player.playing;
       soundToggle(); musicToggle();
       const saved = JSON.parse(localStorage.getItem('fc28-music-v1') || '{}');
-      res.savedFlags = saved.soundOn === soundOn && saved.musicOn === musicOn;
-      // Честный значок: общий выключатель гасит и музыку
-      soundOn = false; musicOn = true; musicButtonSync();
-      res.offWhenMuted = document.getElementById('musicButton').classList.contains('off');
-      soundOn = true; musicOn = true; musicButtonSync();
-      res.onWhenBoth = !document.getElementById('musicButton').classList.contains('off');
+      res.savedFlags = saved.soundOn === soundOn && saved.playing === player.playing;
+      // Честный значок: выключен — 🔇, включен — 🔊 (обе кнопки звука)
+      soundOn = false; soundButtonSync();
+      res.iconOff = document.getElementById('soundButton').textContent === '🔇' &&
+        document.getElementById('casinoSoundButton').textContent === '🔇';
+      soundOn = true; soundButtonSync();
+      res.iconOn = document.getElementById('soundButton').textContent === '🔊' &&
+        document.getElementById('casinoSoundButton').textContent === '🔊';
       // Esc закрывает открытый плеер
       document.getElementById('playerButton').click();
       res.opened = !document.getElementById('musicPlayer').classList.contains('hidden');
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
       res.escClosed = document.getElementById('musicPlayer').classList.contains('hidden');
       // Вернуть состояние, как было до теста
-      soundOn = wasSound; musicOn = wasMusic;
-      musicButtonSync(); soundButtonSync(); playerSave();
+      soundOn = wasSound; player.playing = wasPlaying;
+      soundButtonSync(); playerSync(); playerSave();
       return JSON.stringify(res);
     })()`));
-    assert(out.soundInRoot && !out.soundInFrame && out.musicInRoot,
-      'кнопки не в общем кластере: ' + JSON.stringify(out));
+    assert(out.soundInRoot && !out.soundInFrame && out.playerInRoot && out.twoButtons,
+      'кластер не из двух кнопок в musicRoot: ' + JSON.stringify(out));
     assert(out.savedFlags, 'вкл/выкл не сохраняется в localStorage: ' + JSON.stringify(out));
-    assert(out.offWhenMuted && out.onWhenBoth, 'значок музыки врёт: ' + JSON.stringify(out));
+    assert(out.iconOff && out.iconOn, 'значок звука врёт: ' + JSON.stringify(out));
     assert(out.opened && out.escClosed, 'Esc не закрывает плеер: ' + JSON.stringify(out));
     return 'кластер ✓ · сохранение ✓ · значки ✓ · Esc ✓';
+  });
+
+  // ——— T21: выбор трека всегда звучит — будит паузу и выключенные флаги ———
+  check('T21 · звук: выбор трека запускает воспроизведение, M включает музыку', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const param = initial => ({
+        value: initial,
+        setValueAtTime(v) { this.value = v; },
+        linearRampToValueAtTime(v) { this.value = v; },
+        exponentialRampToValueAtTime(v) { this.value = v; },
+        setTargetAtTime(v) { this.value = v; },
+        cancelScheduledValues() {}
+      });
+      class MockGain { constructor() { this.gain = param(0); } connect(n) { return n; } disconnect() {} }
+      class MockOsc {
+        constructor() { this.frequency = param(440); this.detune = param(0); this.type = 'sine'; }
+        connect(n) { return n; } start() {} stop() {}
+      }
+      class MockFilter { constructor() { this.frequency = param(350); this.Q = param(1); this.type = 'lowpass'; } connect(n) { return n; } }
+      class MockComp {
+        constructor() {
+          this.threshold = param(0); this.knee = param(0); this.ratio = param(12);
+          this.attack = param(.003); this.release = param(.25);
+        }
+        connect(n) { return n; }
+      }
+      class MockAC {
+        constructor() { this.state = 'suspended'; this.sampleRate = 44100; this.currentTime = 0; this.destination = {}; }
+        resume() { this.state = 'running'; return Promise.resolve(); }
+        createGain() { return new MockGain(); }
+        createOscillator() { return new MockOsc(); }
+        createBiquadFilter() { return new MockFilter(); }
+        createDynamicsCompressor() { return new MockComp(); }
+        createBuffer(ch, len) { return { getChannelData: () => new Float32Array(len) }; }
+        createBufferSource() { return { buffer: null, connect: n => n, start() {}, stop() {} }; }
+      }
+      window.AudioContext = MockAC;
+      if (MUS.timer) { clearInterval(MUS.timer); MUS.timer = null; }
+      audio = null; MUS.bus = null; MUS.broken = false; MUS.decks = [];
+      MUS.level = -1; MUS.currentDeck = null; MUS.cache = new Map();
+      player.playing = true; player.pinned = false; player.auto = true;
+      soundOn = true;
+      soundButtonSync();
+      initAudio(); // первый жест: контекст, шина, колода
+      playerSync(); // отрисовать список треков
+      const list = document.getElementById('mpList');
+      const pick = n => list.querySelectorAll('button[data-track]')[n].click();
+      const alive = () => !!(MUS.currentDeck && !MUS.currentDeck.dying);
+      const res = {};
+      // 1) пауза → клик по треку: должно начать играть
+      musicPause();
+      pick(7);
+      res.pausedPick = { playing: player.playing, current: player.current, deck: alive() };
+      // 2) звук выключен → клик по треку будит всё
+      musicPause();
+      soundOn = false; soundButtonSync();
+      pick(2);
+      res.mutedPick = { playing: player.playing, soundOn, deck: alive() };
+      // 3) M (пауза/пуск) после паузы реально запускает трек
+      musicPause();
+      musicToggle();
+      res.toggleOn = { playing: player.playing, deck: alive() };
+      // Вернуть состояние, как было до теста
+      player.playing = true; player.pinned = false; player.auto = true;
+      soundOn = true;
+      soundButtonSync(); playerSync(); playerSave();
+      mode = 'menu'; musicSync(true);
+      return JSON.stringify(res);
+    })()`));
+    assert(out.pausedPick.playing && out.pausedPick.deck && out.pausedPick.current === 7,
+      'выбор на паузе не запустил трек: ' + JSON.stringify(out.pausedPick));
+    assert(out.mutedPick.playing && out.mutedPick.soundOn && out.mutedPick.deck,
+      'выбор при выключенном звуке не разбудил: ' + JSON.stringify(out.mutedPick));
+    assert(out.toggleOn.playing && out.toggleOn.deck,
+      'M не запускает музыку после паузы: ' + JSON.stringify(out.toggleOn));
+    return 'пауза→выбор ✓ · звук off→выбор ✓ · M включает ✓';
   });
 
   const failed = results.filter(r => !r.ok);
