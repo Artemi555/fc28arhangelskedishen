@@ -11291,6 +11291,8 @@
 
       // ——— Голоса: только осцилляторы и шум, ни одного аудиофайла ———
       function musTone(deck, at, freq, dur, o) {
+        // Нечисловые параметры Chrome отвергает исключением — лучше не звучит.
+        if (!Number.isFinite(at) || !Number.isFinite(freq) || !Number.isFinite(dur)) return;
         const osc = audio.createOscillator();
         const g = audio.createGain();
         osc.type = o.wave === 'sine808' ? 'sine' : (o.wave || 'sawtooth');
@@ -11479,9 +11481,18 @@
           }
           case 'strings': {
             const p = t.strings || {};
-            musTone(deck, at, musFreq(ev.midi), ev.dur * d, {
-              wave: 'sawtooth', vol: vol * .7, cut: p.cut || 2000, attack: .12, detune: p.det || 7
-            });
+            const opts = {
+              wave: 'sawtooth', vol: vol * .7, cut: p.cut || 2000,
+              attack: .12, detune: p.det || 7
+            };
+            // Строки приходят и одиночными нотами, и аккордами (midis):
+            // раньше аккорд шёл в одиночный голос как NaN и убивал движок.
+            if (Array.isArray(ev.midis)) {
+              musChord(deck, at, ev.midis, ev.dur * d, opts,
+                t.pump ? deck : null, ev.s, ev.dur, cyc);
+            } else {
+              musTone(deck, at, musFreq(ev.midi), ev.dur * d, opts);
+            }
             break;
           }
           case 'pad': {
@@ -11608,7 +11619,11 @@
               const cyc = Math.floor(deck.cursor / n);
               const at = deck.startAt + (cyc * deck.steps + evs[ei].s) * deck.stepDur;
               if (at >= horizon) break;
-              if (at >= now - .03 && (!deck.dying || at < deck.dying)) musVoice(deck, evs[ei], at, cyc);
+              if (at >= now - .03 && (!deck.dying || at < deck.dying)) {
+                // Одна плохая нота пропускается — раньше исключение здесь
+                // помечало движок broken и полностью убивало саундтрек.
+                try { musVoice(deck, evs[ei], at, cyc); } catch (evErr) { /* пропуск ноты */ }
+              }
               deck.cursor++;
             }
             if (!deck.dying && deck === MUS.currentDeck && player.playing) {

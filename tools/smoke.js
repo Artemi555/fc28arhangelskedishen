@@ -902,6 +902,126 @@ async function main() {
     return 'пауза→выбор ✓ · звук off→выбор ✓ · M включает ✓';
   });
 
+  // ——— T22: голоса всех треков живут в строгом WebAudio, движок не падает ———
+  check('T22 · звук: все голоса 20 треков проходят строгий WebAudio, планировщик не умирает', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const errors = [];
+      const finite = (v, what) => {
+        if (typeof v !== 'number' || !Number.isFinite(v)) throw new TypeError('не число: ' + what + '=' + v);
+      };
+      const param = initial => ({
+        value: initial,
+        setValueAtTime(v, t) { finite(v, 'value'); finite(t, 'time'); this.value = v; },
+        linearRampToValueAtTime(v, t) { finite(v, 'value'); finite(t, 'time'); this.value = v; },
+        exponentialRampToValueAtTime(v, t) {
+          finite(v, 'value'); finite(t, 'time');
+          if (v <= 0) throw new RangeError('экспоненциальный рамп <= 0: ' + v);
+          this.value = v;
+        },
+        setTargetAtTime(v, t, c) { finite(v, 'value'); finite(t, 'time'); finite(c, 'tc'); this.value = v; },
+        cancelScheduledValues(t) { finite(t, 'time'); }
+      });
+      const WAVES = new Set(['sine', 'square', 'sawtooth', 'triangle']);
+      class StrictGain {
+        constructor() { this.gain = param(1); }
+        connect(n) { return n; } disconnect() {}
+      }
+      class StrictOsc {
+        constructor() { this.frequency = param(440); this.detune = param(0); this._type = 'sine'; }
+        get type() { return this._type; }
+        set type(v) { if (!WAVES.has(v)) throw new TypeError('невалидная волна: ' + v); this._type = v; }
+        connect(n) { return n; }
+        start(when) { finite(when, 'start'); } stop(when) { finite(when, 'stop'); }
+      }
+      class StrictFilter {
+        constructor() { this.frequency = param(350); this.Q = param(1); this._type = 'lowpass'; }
+        get type() { return this._type; }
+        set type(v) {
+          const ok = ['lowpass', 'highpass', 'bandpass', 'lowshelf', 'highshelf', 'peaking', 'notch', 'allpass'];
+          if (!ok.includes(v)) throw new TypeError('невалидный фильтр: ' + v);
+          this._type = v;
+        }
+        connect(n) { return n; }
+      }
+      class StrictComp {
+        constructor() {
+          this.threshold = param(0); this.knee = param(0); this.ratio = param(12);
+          this.attack = param(.003); this.release = param(.25);
+        }
+        connect(n) { return n; }
+      }
+      class StrictSource {
+        constructor() { this.buffer = null; }
+        connect(n) { return n; }
+        start(when) { finite(when, 'src.start'); } stop(when) { finite(when, 'src.stop'); }
+      }
+      class StrictAC {
+        constructor() { this.state = 'suspended'; this.sampleRate = 44100; this.currentTime = 0; this.destination = {}; }
+        resume() { this.state = 'running'; return Promise.resolve(); }
+        createGain() { return new StrictGain(); }
+        createOscillator() { return new StrictOsc(); }
+        createBiquadFilter() { return new StrictFilter(); }
+        createDynamicsCompressor() { return new StrictComp(); }
+        createBufferSource() { return new StrictSource(); }
+        createBuffer(ch, len) {
+          finite(len, 'buffer.len');
+          if (len <= 0) throw new RangeError('буфер нулевой длины');
+          return { getChannelData: () => new Float32Array(len) };
+        }
+      }
+      window.AudioContext = StrictAC;
+      if (MUS.timer) { clearInterval(MUS.timer); MUS.timer = null; }
+      audio = null; MUS.bus = null; MUS.broken = false; MUS.decks = [];
+      MUS.level = -1; MUS.currentDeck = null; MUS.cache = new Map();
+      player.playing = true; player.pinned = false; player.auto = true;
+      soundOn = true; soundButtonSync();
+      try { initAudio(); } catch (e) { errors.push('initAudio: ' + e.message); }
+      // 1) Каждый голос каждого трека — напрямую, строгие проверки на месте
+      if (!errors.length) {
+        for (let idx = 0; idx < FC28_MUSIC_TRACKS.length; idx++) {
+          let deck;
+          try {
+            deck = musDeckStart(idx, audio.currentTime + .01, 0, .01);
+          } catch (e) {
+            errors.push('трек ' + idx + ' musDeckStart: ' + e.message);
+            continue;
+          }
+          const step = deck.stepDur;
+          const cycLen = deck.cycleDur;
+          for (let c = 0; c < 3; c++) {
+            for (const ev of deck.events) {
+              const at = audio.currentTime + .05 + c * cycLen + ev.s * step;
+              try {
+                musVoice(deck, ev, at, c);
+              } catch (e) {
+                errors.push('трек ' + idx + ' [' + ev.v + ']: ' + e.message);
+              }
+            }
+          }
+        }
+      }
+      // 2) Планировщик с бегущим временем: ни одна нота не убивает движок
+      for (let idx = 0; idx < FC28_MUSIC_TRACKS.length && !MUS.broken; idx++) {
+        try { musicPlayIndex(idx, { fade: .01 }); } catch (e) { errors.push('playIndex ' + idx + ': ' + e.message); }
+        for (let k = 0; k < 60 && !MUS.broken; k++) {
+          audio.currentTime += .2;
+          musicSchedule();
+        }
+        if (MUS.broken) errors.push('планировщик умер на треке ' + idx);
+      }
+      const res = { count: errors.length, errors: errors.slice(0, 8), broken: MUS.broken };
+      // Вернуть состояние
+      MUS.broken = false;
+      player.playing = true; player.pinned = false;
+      soundOn = true; soundButtonSync(); playerSync(); playerSave();
+      mode = 'menu'; musicSync(true);
+      return JSON.stringify(res);
+    })()`));
+    assert(out.count === 0 && !out.broken,
+      'движок падает: ' + JSON.stringify(out.errors) + (out.broken ? ' [broken]' : ''));
+    return '20 треков ✓ · строгий WebAudio ✓ · планировщик жив ✓';
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));
