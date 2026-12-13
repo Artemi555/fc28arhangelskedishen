@@ -823,6 +823,83 @@ async function main() {
     return 'кластер ✓ · сохранение ✓ · значки ✓ · Esc ✓';
   });
 
+  // ——— T21: выбор трека всегда звучит — будит паузу и выключенные флаги ———
+  check('T21 · звук: выбор трека запускает воспроизведение, ♪ включает музыку', () => {
+    const out = JSON.parse(evalIn(`(() => {
+      const param = initial => ({
+        value: initial,
+        setValueAtTime(v) { this.value = v; },
+        linearRampToValueAtTime(v) { this.value = v; },
+        exponentialRampToValueAtTime(v) { this.value = v; },
+        setTargetAtTime(v) { this.value = v; },
+        cancelScheduledValues() {}
+      });
+      class MockGain { constructor() { this.gain = param(0); } connect(n) { return n; } disconnect() {} }
+      class MockOsc {
+        constructor() { this.frequency = param(440); this.detune = param(0); this.type = 'sine'; }
+        connect(n) { return n; } start() {} stop() {}
+      }
+      class MockFilter { constructor() { this.frequency = param(350); this.Q = param(1); this.type = 'lowpass'; } connect(n) { return n; } }
+      class MockComp {
+        constructor() {
+          this.threshold = param(0); this.knee = param(0); this.ratio = param(12);
+          this.attack = param(.003); this.release = param(.25);
+        }
+        connect(n) { return n; }
+      }
+      class MockAC {
+        constructor() { this.state = 'suspended'; this.sampleRate = 44100; this.currentTime = 0; this.destination = {}; }
+        resume() { this.state = 'running'; return Promise.resolve(); }
+        createGain() { return new MockGain(); }
+        createOscillator() { return new MockOsc(); }
+        createBiquadFilter() { return new MockFilter(); }
+        createDynamicsCompressor() { return new MockComp(); }
+        createBuffer(ch, len) { return { getChannelData: () => new Float32Array(len) }; }
+        createBufferSource() { return { buffer: null, connect: n => n, start() {}, stop() {} }; }
+      }
+      window.AudioContext = MockAC;
+      if (MUS.timer) { clearInterval(MUS.timer); MUS.timer = null; }
+      audio = null; MUS.bus = null; MUS.broken = false; MUS.decks = [];
+      MUS.level = -1; MUS.currentDeck = null; MUS.cache = new Map();
+      player.playing = true; player.pinned = false; player.auto = true;
+      soundOn = true; musicOn = true;
+      soundButtonSync(); musicButtonSync();
+      initAudio(); // первый жест: контекст, шина, колода
+      playerSync(); // отрисовать список треков
+      const list = document.getElementById('mpList');
+      const pick = n => list.querySelectorAll('button[data-track]')[n].click();
+      const alive = () => !!(MUS.currentDeck && !MUS.currentDeck.dying);
+      const res = {};
+      // 1) пауза → клик по треку: должно начать играть
+      musicPause();
+      pick(7);
+      res.pausedPick = { playing: player.playing, current: player.current, deck: alive() };
+      // 2) звук и музыка выключены → клик по треку будит всё
+      musicPause();
+      soundOn = false; musicOn = false; soundButtonSync(); musicButtonSync();
+      pick(2);
+      res.mutedPick = { playing: player.playing, soundOn, musicOn, deck: alive() };
+      // 3) «включить музыку» (♪) после паузы реально запускает трек
+      musicPause();
+      musicOn = false; musicButtonSync();
+      musicToggle();
+      res.toggleOn = { playing: player.playing, musicOn, deck: alive() };
+      // Вернуть состояние, как было до теста
+      player.playing = true; player.pinned = false; player.auto = true;
+      soundOn = true; musicOn = true;
+      soundButtonSync(); musicButtonSync(); playerSync(); playerSave();
+      mode = 'menu'; musicSync(true);
+      return JSON.stringify(res);
+    })()`));
+    assert(out.pausedPick.playing && out.pausedPick.deck && out.pausedPick.current === 7,
+      'выбор на паузе не запустил трек: ' + JSON.stringify(out.pausedPick));
+    assert(out.mutedPick.playing && out.mutedPick.soundOn && out.mutedPick.musicOn && out.mutedPick.deck,
+      'выбор при выключенном звуке не разбудил: ' + JSON.stringify(out.mutedPick));
+    assert(out.toggleOn.playing && out.toggleOn.musicOn && out.toggleOn.deck,
+      '♪ не запускает музыку после паузы: ' + JSON.stringify(out.toggleOn));
+    return 'пауза→выбор ✓ · флаги off→выбор ✓ · ♪ включает ✓';
+  });
+
   const failed = results.filter(r => !r.ok);
   for (const r of results) {
     console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.detail ? '  [' + r.detail + ']' : ''));

@@ -11682,12 +11682,22 @@
         playerSave();
       }
 
+      // Ручной выбор трека — явное «хочу его слышать»: будим звук, музыку
+      // и воспроизведение, иначе клик по треку молчит (пауза/выключено).
+      function musicUserWake() {
+        if (!soundOn) { soundOn = true; soundButtonSync(); }
+        if (!musicOn) { musicOn = true; musicButtonSync(); }
+        if (!player.playing) player.playing = true;
+        initAudio();
+      }
+
       // Кнопки плеера: ручной выбор закрепляет трек (пин), «Авто» снимает.
       function musicUserNext(backwards) {
         player.pinned = true;
         const pool = musicPool();
         const idx = musicPickFrom(pool, backwards);
         player.resumeStep = 0;
+        musicUserWake();
         musicPlayIndex(idx, { fade: .8 });
         playerSave();
       }
@@ -11695,6 +11705,7 @@
       function musicUserPick(idx) {
         player.pinned = true;
         player.resumeStep = 0;
+        musicUserWake();
         musicPlayIndex(idx, { fade: MUS.fade });
         playerSave();
       }
@@ -11702,6 +11713,7 @@
       function musicToggle() {
         musicOn = !musicOn;
         initAudio();
+        if (musicOn) musicPlay(); // «включить музыку» реально запускает трек
         musicSync(true);
         playerSave();
         if (musicOn) tone(660, .06, 'square', .02);
